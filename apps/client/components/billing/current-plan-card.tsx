@@ -36,7 +36,7 @@ interface CurrentPlanCardProps {
 function statusLine(state: PlanState, endsOn: string | null) {
   switch (state) {
     case "free":
-      return "You can connect accounts for free, but posting needs a scheduler plan.";
+      return "You're on the free plan: posts go to your first connected account, up to 3 scheduled at a time. A plan lifts both limits.";
     case "active":
       return endsOn ? `Renews on ${endsOn}.` : "Your subscription is active.";
     case "trialing":

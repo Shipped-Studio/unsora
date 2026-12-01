@@ -3,8 +3,8 @@ import { useUserUsage } from "./use-user-usage";
 /**
  * What the user's plan lets them do in the scheduler, from /usage. The
  * server decides the limit: the plan's while it's live, otherwise Basic's, as
- * free users can connect accounts (posting needs a plan). Null while usage
- * loads.
+ * free users can connect accounts (the free plan posts to one of them). Null
+ * while usage loads.
  */
 export function usePlanAccess() {
   const { usage } = useUserUsage();
