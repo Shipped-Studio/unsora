@@ -36,7 +36,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UnsoraLogo } from "@/components/brand/unsora-logo";
 import { usePricing } from "@/contexts/pricing-context";
-import { hasCreditPlan, useUserUsage, type UserUsage } from "@/hooks/use-user-usage";
+import { useUserUsage, type UserUsage } from "@/hooks/use-user-usage";
 import {
   CREATE_GROUPS,
   DOCS_URL,
@@ -172,7 +172,7 @@ function NavLink({
 function GroupLabel({ children, collapsed }: { children: React.ReactNode; collapsed: boolean }) {
   if (collapsed) return <div className="mx-auto my-2 h-px w-5 bg-border" />;
   return (
-    <p className="px-2.5 pt-4 pb-1.5 text-2xs font-semibold tracking-wider text-muted-foreground/80 uppercase">
+    <p className="px-2.5 pt-4 pb-1.5 text-xs font-medium text-muted-foreground">
       {children}
     </p>
   );
@@ -296,7 +296,7 @@ function ToolGroup({
 }) {
   return (
     <section>
-      <p className="px-2 pb-1.5 text-2xs font-semibold tracking-wider text-muted-foreground/80 uppercase">{group}</p>
+      <p className="px-2 pb-1.5 text-xs font-medium text-muted-foreground">{group}</p>
       <ul className="space-y-0.5">
         {toolsIn(group).map((item) => {
           const active = isNavItemActive(item, pathname);
@@ -346,25 +346,19 @@ function formatCredits(credits: number) {
  */
 function balanceLine(credits: number, isFree: boolean) {
   if (credits > 0) return `${formatCredits(credits)} credits`;
-  return isFree ? "Choose a plan to post" : "AI tools use credits";
+  return isFree ? "Free: posts to 1 account" : "AI tools use credits";
 }
 
-/**
- * What the user subscribes to, both kinds: "Growth plan", "Core credits",
- * "Growth · Core credits", or "Free plan" with neither.
- */
+/** The user's plan: "Growth plan", or "Free plan" with none. */
 function subscriptionLabel(usage: UserUsage) {
   const plan = usage.user.plan ?? "free";
-  const scheduler = usage.user.isActive && plan.toLowerCase() !== "free" ? plan : null;
-  const credits = hasCreditPlan(usage) ? usage.creditSubscription?.planName : null;
-  if (scheduler && credits) return `${scheduler} · ${credits} credits`;
-  if (credits) return `${credits} credits`;
-  return `${scheduler ?? "free"} plan`;
+  const active = usage.user.isActive && plan.toLowerCase() !== "free" ? plan : null;
+  return `${active ?? "free"} plan`;
 }
 
-/** No subscription of either kind. */
+/** No plan. */
 function hasNoPlan(usage: UserUsage) {
-  return (usage.user.plan ?? "free").toLowerCase() === "free" && !hasCreditPlan(usage);
+  return (usage.user.plan ?? "free").toLowerCase() === "free";
 }
 
 /** Plan and credit balance, with the one action that matters for it. */

@@ -990,7 +990,7 @@ function PercentRow({
 
 function DeleteRow({ onDelete }: { onDelete: () => void }) {
   return (
-    <Button variant="outline" className="mt-1 w-full" onClick={onDelete}>
+    <Button variant="destructive" className="mt-1 w-full" onClick={onDelete}>
       <Trash />
       Delete
     </Button>

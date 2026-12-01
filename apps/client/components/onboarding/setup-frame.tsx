@@ -88,7 +88,7 @@ function Stepper({ items }: { items: ProgressItem[] }) {
             aria-hidden
             className={cn(
               "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums transition-colors",
-              item.state === "done" && "bg-foreground text-background",
+              item.state === "done" && "bg-primary text-primary-foreground",
               item.state === "current" &&
                 "bg-brand text-brand-foreground ring-1 ring-foreground/80 ring-offset-2 ring-offset-background",
               item.state === "todo" && "text-muted-foreground ring-1 ring-input",

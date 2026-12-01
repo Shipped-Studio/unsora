@@ -50,7 +50,7 @@ export function AdminNav() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative inline-flex h-9 shrink-0 items-center rounded-md px-3 text-sm first:pl-0 font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
-                "after:absolute after:inset-x-3 after:bottom-0 first:after:left-0 after:h-0.5 after:rounded-full after:bg-foreground after:opacity-0 after:transition-opacity",
+                "after:absolute after:inset-x-3 after:bottom-0 first:after:left-0 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity",
                 active
                   ? "text-foreground after:opacity-100"
                   : "text-muted-foreground hover:text-foreground",

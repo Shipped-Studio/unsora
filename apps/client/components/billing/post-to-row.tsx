@@ -32,7 +32,7 @@ const PLATFORMS: { id: string; name: string; Icon: Icon }[] = [
 ];
 
 /**
- * "◆ POST TO" followed by the brand marks of every platform switched on for
+ * "Post to" followed by the brand marks of every platform switched on for
  * this deployment. Renders nothing until the list has loaded.
  */
 export function PostToRow({ className }: { className?: string }) {
@@ -42,10 +42,7 @@ export function PostToRow({ className }: { className?: string }) {
 
   return (
     <div className={cn("flex flex-wrap items-center gap-x-6 gap-y-3", className)}>
-      <p className="flex items-center gap-2.5 font-mono text-xs font-medium tracking-[0.22em] text-muted-foreground uppercase">
-        <span aria-hidden className="size-1.5 rotate-45 bg-foreground" />
-        Post to
-      </p>
+      <p className="text-sm text-muted-foreground">Post to</p>
       {/* Smaller and tighter on phones so every platform fits on one line. */}
       <ul className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-3 sm:gap-x-5">
         {platforms.map(({ id, name, Icon }) => (

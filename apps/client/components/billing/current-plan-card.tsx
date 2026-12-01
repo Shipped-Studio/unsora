@@ -68,9 +68,7 @@ export function CurrentPlanCard({
   return (
     <Card className="h-full">
       <CardHeader>
-        <p className="font-mono text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-          Scheduler
-        </p>
+        <p className="text-sm font-medium text-muted-foreground">Scheduler</p>
         <CardTitle className="flex flex-wrap items-center gap-2">
           {planName}
           {state === "active" ? (
@@ -153,9 +151,9 @@ export function CurrentPlanCard({
         {/* Leaving is a quiet text action, set apart from the main buttons. */}
         {state === "active" ? (
           <Button
-            variant="link"
+            variant="destructive"
             size="sm"
-            className="px-0 text-muted-foreground hover:text-foreground max-sm:basis-full max-sm:justify-start sm:ml-auto"
+            className="sm:ml-auto"
             onClick={onCancelPlan}
           >
             Cancel plan

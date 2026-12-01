@@ -20,6 +20,7 @@ import { AgentMediaList, AgentMediaRow } from "@/components/home/agent-media-row
 import { AccountStack } from "@/components/scheduler/account-avatar";
 import { PostSheet } from "@/components/scheduler/post-sheet";
 import { PostStatusBadge } from "@/components/scheduler/post-status-badge";
+import { Badge } from "@/components/ui/badge";
 import { PostThumb } from "@/components/scheduler/post-thumb";
 import { readableError } from "@/components/scheduler/readable-error";
 import { useApiKeys } from "@/components/api-keys/use-api-keys";
@@ -252,14 +253,14 @@ function DayPosts({
       ))}
       <li className="flex items-center gap-1 pl-1">
         {hidden > 0 ? (
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setExpanded(true)}>
+          <Button variant="ghost" size="sm" onClick={() => setExpanded(true)}>
             Show {hidden} more
           </Button>
         ) : null}
         {day.offset >= 0 ? (
           <Link
             href={open[0]?.href ?? newPostHref(day, timeZone)}
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-muted-foreground")}
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
             <Plus data-icon="inline-start" />
             {open.length ? `Add post at ${open[0].label}` : "Add post"}
@@ -300,7 +301,7 @@ function GapRow({ from, to, timeZone }: { from: Day; to: Day; timeZone: string }
 
 function AddPostHint() {
   return (
-    <span className="ml-auto flex shrink-0 items-center gap-1 font-medium whitespace-nowrap text-primary">
+    <span className="ml-auto flex shrink-0 items-center gap-1 font-medium whitespace-nowrap text-foreground">
       <Plus className="size-3.5" weight="bold" />
       Add post
     </span>
@@ -415,7 +416,7 @@ function GetStarted() {
             >
               <Circle className="size-5 shrink-0 opacity-50" weight="duotone" />
               <span className="flex-1">Connect your AI agent</span>
-              <span className="text-2xs font-medium tracking-wide uppercase">Optional</span>
+              <Badge variant="secondary">Optional</Badge>
             </Link>
           </li>
         )}
@@ -723,17 +724,17 @@ function Timeline({ onOpenPost }: { onOpenPost: (id: string) => void }) {
   return (
     <div>
       <div className="mb-2 flex items-center gap-1">
-        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setPast((p) => p + STEP_DAYS)}>
+        <Button variant="ghost" size="sm" onClick={() => setPast((p) => p + STEP_DAYS)}>
           <CaretUp data-icon="inline-start" />
           Show earlier days
         </Button>
-        <Button variant="ghost" size="sm" className="ml-auto text-muted-foreground" onClick={jumpToToday}>
+        <Button variant="ghost" size="sm" className="ml-auto" onClick={jumpToToday}>
           <CalendarDots data-icon="inline-start" />
           Today
         </Button>
         <Link
           href="/scheduler/calendar"
-          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-muted-foreground")}
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
         >
           Calendar
           <ArrowRight data-icon="inline-end" />

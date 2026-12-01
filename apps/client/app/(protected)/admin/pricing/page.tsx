@@ -44,7 +44,8 @@ export default function AdminPricingPage() {
 
   const all = plans.data?.plans ?? [];
   const subs = all.filter((p) => p.type === "SUBSCRIPTION");
-  const creditPlans = all.filter((p) => p.type === "CREDIT_SUBSCRIPTION");
+  // Retired: only listed while someone is still subscribed to one.
+  const creditPlans = all.filter((p) => p.type === "CREDIT_SUBSCRIPTION" && (p.subscribers ?? 0) > 0);
   const packs = all.filter((p) => p.type === "TOPUP");
   const trial = all.find((p) => p.key === "trial") ?? null;
   const promos = all.filter((p) => p.type === "PROMO" && p.key !== "trial");
@@ -120,14 +121,14 @@ export default function AdminPricingPage() {
             <PlanList plans={subs} onEdit={(plan) => setDialog({ plan, type: plan.type })} />
           </Section>
 
-          <Section
-            title="AI Studio plans"
-            note="A second subscription, with or without a scheduler plan. No trial. Credits reset each period and don't roll over. Without a Stripe price, one is created on the first checkout."
-            onAdd={() => setDialog({ plan: null, type: "CREDIT_SUBSCRIPTION" })}
-            addLabel="Add plan"
-          >
-            <PlanList plans={creditPlans} onEdit={(plan) => setDialog({ plan, type: plan.type })} />
-          </Section>
+          {creditPlans.length ? (
+            <Section
+              title="Monthly credits plans (retired)"
+              note="No longer sold. Users can have only one subscription, the plan; credits come from top-ups. These stay until their last subscribers cancel."
+            >
+              <PlanList plans={creditPlans} onEdit={(plan) => setDialog({ plan, type: plan.type })} />
+            </Section>
+          ) : null}
 
           <Section
             title="Credit packs"

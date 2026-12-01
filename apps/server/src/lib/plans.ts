@@ -5,14 +5,13 @@ import prisma from "./db";
  * Plan service — thin wrapper around the `Plan` table.
  *
  * Every credit-bearing offering lives here:
- *   - CREDIT_SUBSCRIPTION : Monthly credits tiers, a subscription of their
- *     own (CreditSubscription) that a user can hold with or without a
- *     scheduler plan. Credits reset each month and don't roll over.
  *   - SUBSCRIPTION : recurring scheduler tiers (starter / growth / scale). Mapped to a
  *     Stripe Price via `stripePriceId`. Webhooks look this up to know how
  *     many credits to mint per cycle.
  *   - TOPUP        : one-time credit packs shown in the billing UI.
  *   - PROMO        : reserved for one-off grants (welcome bonus etc.).
+ *   - CREDIT_SUBSCRIPTION : retired Monthly credits tiers, no longer sold.
+ *     Kept so existing subscriptions still route (credit-subscription.service).
  *
  * Anything that previously hardcoded credits/prices should now go through
  * one of these helpers.
@@ -128,9 +127,8 @@ export async function findSubscriptionPlan(value: string | null | undefined): Pr
 /**
  * Social accounts a user on `planValue` may connect, or null when the plan
  * doesn't allow connecting (unknown). Free users get the first plan on sale's
- * allowance so they can connect their channels during onboarding,
- * before starting a trial; publishing still needs a paid plan
- * (requirePaidPlan).
+ * allowance so they can connect their channels during onboarding. On the
+ * free plan they post to one of them (lib/free-plan.ts).
  */
 export async function socialAccountLimitFor(planValue: string | null | undefined): Promise<number | null> {
   const key = planValue?.trim().toLowerCase();
@@ -175,16 +173,22 @@ export async function socialAccountLimitForUser(user: {
   return socialAccountLimitFor(hasPaidPlan(user) ? user.plan : "free");
 }
 
+/** Accounts a free user (no live plan or trial) can post to (lib/free-plan.ts). */
+export const FREE_POSTING_ACCOUNTS = 1;
+
+/** Posts a free user can have scheduled or publishing at once (lib/free-plan.ts). */
+export const FREE_QUEUE_LIMIT = 3;
+
 /**
  * Social accounts this user may publish to: their plan's limit while it's
- * live, otherwise none. Free users can connect accounts but posting needs a
- * plan or trial (requirePaidPlan on the post routes).
+ * live, otherwise the free plan's one. Free users can connect more, but only
+ * their oldest connection is posted to (lib/free-plan.ts).
  */
 export async function postingAccountLimitForUser(user: {
   plan: string | null;
   isActive: boolean;
 }): Promise<number | null> {
-  return hasPaidPlan(user) ? socialAccountLimitFor(user.plan) : 0;
+  return hasPaidPlan(user) ? socialAccountLimitFor(user.plan) : FREE_POSTING_ACCOUNTS;
 }
 
 const DEFAULT_TRIAL_DAYS = 7;
@@ -260,11 +264,6 @@ export async function listTopupPlans(): Promise<Plan[]> {
 /** All SUBSCRIPTION plans (basic / pro / power / etc.). */
 export async function listSubscriptionPlans(): Promise<Plan[]> {
   return listActivePlans("SUBSCRIPTION");
-}
-
-/** Monthly credits tiers on sale, cheapest first. */
-export async function listCreditSubscriptionPlans(): Promise<Plan[]> {
-  return listActivePlans("CREDIT_SUBSCRIPTION");
 }
 
 /**

@@ -18,6 +18,7 @@ import {
   parseFutureDate,
 } from "../lib/post-rules";
 import { logger } from "../lib/logger";
+import { assertFreePlanCanQueue } from "../lib/free-plan";
 
 const ACCOUNT_SELECT = {
   id: true,
@@ -307,6 +308,7 @@ export class PostController {
       const scheduleDate = scheduledFor ? parseFutureDate(scheduledFor) : null;
       assertMediaMatchesType(type, media, Boolean(scheduleDate));
       if (scheduleDate) {
+        await assertFreePlanCanQueue({ userId, accountIds: owned.map((a) => a.id) });
         assertProvidersSupportType(
           type,
           owned.map((a) => a.provider),
@@ -607,6 +609,13 @@ export class PostController {
         willBeScheduled,
       );
       if (willBeScheduled) {
+        await assertFreePlanCanQueue({
+          userId,
+          postId: id,
+          accountIds: Array.isArray(accounts)
+            ? accounts.map((a) => a.accountId)
+            : existing.postAccounts.filter((pa) => !pa.published).map((pa) => pa.accountId),
+        });
         assertCaptionForType(nextType, nextCaption);
         assertProvidersSupportType(nextType, providers);
         await assertPlatformRules(
@@ -836,6 +845,11 @@ export class PostController {
         userId,
         accounts.map((a) => a.accountId),
       );
+      await assertFreePlanCanQueue({
+        userId,
+        accountIds: owned.map((a) => a.id),
+        publishing: true,
+      });
       assertMediaMatchesType(type, media, true);
       assertProvidersSupportType(
         type,
@@ -942,7 +956,7 @@ async function enqueuePublish(
         id: true,
         status: true,
         error: true,
-        postAccounts: { select: { published: true } },
+        postAccounts: { select: { published: true, accountId: true } },
       },
     });
     if (!post) {
@@ -982,6 +996,12 @@ async function enqueuePublish(
       });
     }
 
+    await assertFreePlanCanQueue({
+      userId,
+      postId: id,
+      accountIds: post.postAccounts.filter((pa) => !pa.published).map((pa) => pa.accountId),
+      publishing: true,
+    });
     await assertPublishable(id);
 
     // Claim atomically: only flip to PUBLISHING if nobody else (a second

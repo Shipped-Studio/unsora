@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, CalendarCheck, Check, Scissors } from "@phosphor-icons/react";
+import { ArrowRight, CalendarCheck, Check, Sparkle } from "@phosphor-icons/react";
 import { formatUsd } from "@/components/billing/format";
 import { CardGridSkeleton, PackCard, cardGridClass, cardItemClass } from "@/components/billing/pricing-cards";
 import { Button } from "@/components/ui/button";
@@ -25,10 +25,9 @@ import { CARD, StepFooter, StepHeader } from "./setup-steps";
 
 /*
  * The credits step, right after the free trial. A trial unlocks the scheduler
- * but includes no credits, so clipping wouldn't work yet: first the question,
- * then, on a yes, the one-time packs. Both can be skipped. No Back to the
- * trial, which has already started. AI Studio (monthly credits) is sold in
- * the app, not here.
+ * but includes no credits, so the AI tools wouldn't work yet: first the
+ * question, then, on a yes, the one-time packs. Both can be skipped. No Back
+ * to the trial, which has already started.
  */
 
 /** What the scheduler came with: someone who's had a plan before gets no new trial. */
@@ -47,9 +46,8 @@ export function CreditsAskStep({ ctx, finishing }: { ctx: SetupContext; finishin
   return (
     <section className="mx-auto flex w-full max-w-xl flex-1 flex-col">
       <StepHeader
-        eyebrow="Scheduler unlocked"
-        title="Do you also need clipping and AI credits?"
-        lead={`Scheduling is included in your ${planWord}. Clipping and AI creation use credits.`}
+        title="Do you also need AI credits?"
+        lead={`Scheduling is included in your ${planWord}. AI creation uses credits.`}
       />
 
       <ul className={cn(CARD, "mt-10 divide-y")}>
@@ -65,10 +63,10 @@ export function CreditsAskStep({ ctx, finishing }: { ctx: SetupContext; finishin
         </li>
         <li className="flex items-center gap-4 p-4 sm:p-5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <Scissors className="size-5" />
+            <Sparkle className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-medium">Clipping and AI creation</p>
+            <p className="font-medium">AI creation</p>
             <p className="text-sm text-muted-foreground">
               Needs credits{lowest !== null ? `, from ${formatUsd(lowest)}` : ""}.
             </p>
@@ -149,7 +147,7 @@ export function CreditPacksStep({ ctx, finishing }: { ctx: SetupContext; finishi
       <section className="mx-auto flex w-full max-w-xl flex-1 flex-col">
         <StepHeader
           title={boughtCredits > 0 ? `${boughtCredits.toLocaleString()} credits added` : "Credits added"}
-          lead="You're ready to clip and create. Credits never expire."
+          lead="You're ready to create. Credits never expire."
         />
         <div className="mt-10 flex justify-center">
           <span className="flex size-16 animate-in items-center justify-center rounded-full bg-brand text-brand-foreground duration-300 zoom-in-75 fade-in">
@@ -172,7 +170,7 @@ export function CreditPacksStep({ ctx, finishing }: { ctx: SetupContext; finishi
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
-      <StepHeader title="Add clipping and AI credits" lead="One click to buy. Credits never expire." />
+      <StepHeader title="Add AI credits" lead="One click to buy. Credits never expire." />
 
       <div className="mt-10">
         {loading ? (

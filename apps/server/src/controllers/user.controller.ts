@@ -3,7 +3,9 @@ import prisma from "../lib/db";
 import { getCreditBalance, listActiveGrants } from "../lib/credits";
 import { clerkClient } from "@clerk/express";
 import { userIsAdmin } from "../lib/is-admin";
-import { socialAccountLimitForUser } from "../lib/plans";
+import { hasPaidPlan, socialAccountLimitForUser } from "../lib/plans";
+import { freePlanNote, freePlanSummary } from "../lib/free-plan";
+import { resolvePostSource } from "../lib/api-public";
 import { isValidTimeZone } from "./schedule.controller";
 import { creditSubscriptionSummary } from "../services/credit-subscription.service";
 import { logger } from "../lib/logger";
@@ -34,11 +36,12 @@ export class UserController {
         return res.status(404).json({ success: false, error: "User not found" });
       }
 
-      const [credits, socialAccountCount, socialAccountLimit, creditPlan] = await Promise.all([
+      const [credits, socialAccountCount, socialAccountLimit, creditPlan, freePlan] = await Promise.all([
         getCreditBalance(user.id),
         prisma.socialAccount.count({ where: { userId: user.id } }),
         socialAccountLimitForUser(user),
         creditSubscriptionSummary(user.id),
+        freePlanSummary(user),
       ]);
 
       res.json({
@@ -72,6 +75,9 @@ export class UserController {
           // Credits that came with the scheduler plan (older plans include
           // some): they end with the plan, unlike top-ups.
           planCredits: creditPlan.planBucket,
+          // Without a live plan: the one account they can post to and how
+          // full their queue is (lib/free-plan.ts). Null on a plan.
+          freePlan,
           preferences: {
             timezone: user.timezone,
             weekStartsOn: user.weekStartsOn,
@@ -275,6 +281,7 @@ export class UserController {
       const user = await prisma.user.findFirst({
         where: { clerkId },
         select: {
+          id: true,
           stripeSubscriptionId: true,
           stripeCustomerId: true,
           stripePriceId: true,
@@ -290,12 +297,22 @@ export class UserController {
         return res.status(404).json({ success: false, error: "User not found" });
       }
 
+      // The free plan can post (lib/free-plan.ts). The MCP's live composer
+      // won't submit, and its get_subscription tells the assistant not to
+      // schedule, when `isActive` is false; neither can change. So MCP
+      // requests from free users get no `isActive` (the composer then lets
+      // them post, the plan panel still offers Upgrade) and a note saying what
+      // the free plan allows. The server enforces the limits either way.
+      const free = !hasPaidPlan(user);
+      const fromMcp = resolvePostSource(req).source === "MCP";
+
       return res.json({
         success: true,
         data: {
           plan: user.plan,
           status: user.status,
-          isActive: user.isActive,
+          ...(free && fromMcp ? {} : { isActive: user.isActive }),
+          ...(free ? { freePlan: { note: await freePlanNote(user.id) } } : {}),
           isCancelled: user.isCancelled,
           stripeSubscriptionId: user.stripeSubscriptionId,
           stripeCustomerId: user.stripeCustomerId,
@@ -411,8 +428,8 @@ function creditReasonLabel(type: string, reason: string): string {
 
   const monthly = reason.startsWith("monthly-credits:");
   if (type === "REFUND") return `Refund: ${base}`;
-  if (type === "EXPIRY") return monthly ? "AI Studio credits reset" : "Expired credits";
-  if (type === "GRANT" && monthly) return "AI Studio credits";
+  if (type === "EXPIRY") return monthly ? "Monthly credits reset" : "Expired credits";
+  if (type === "GRANT" && monthly) return "Monthly credits";
   if (type === "GRANT" && reason.startsWith("topup:")) return "Credit pack";
   if (type === "GRANT" && !CREDIT_REASON_LABELS[reason]) return "Credits added";
   return base;

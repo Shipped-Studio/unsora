@@ -34,8 +34,7 @@ import { useConnectedAccounts } from "@/hooks/use-connected-accounts";
 import { plansForSale, useSubscriptionPlans, useTrialDays } from "@/hooks/use-subscription-plans";
 import { cn } from "@/lib/utils";
 import type { ConnectorApp } from "./connector-app";
-import { HowItWorksLoop, useLoopClock, type Beat } from "./how-it-works-loop";
-import type { SetupContext } from "./setup";
+import { FREE_QUEUE_LIMIT, type SetupContext } from "./setup";
 
 /*
  * The onboarding's steps (see setup.ts).
@@ -48,22 +47,9 @@ import type { SetupContext } from "./setup";
 
 export const CARD = "rounded-2xl bg-card ring-1 ring-border";
 
-export function StepHeader({
-  eyebrow,
-  title,
-  lead,
-}: {
-  eyebrow?: string;
-  title: string;
-  lead: React.ReactNode;
-}) {
+export function StepHeader({ title, lead }: { title: string; lead: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-xl space-y-3 text-center">
-      {eyebrow ? (
-        <p className="text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">
-          {eyebrow}
-        </p>
-      ) : null}
       {/* Focus lands here when the step changes, so screen readers announce it. */}
       <h1
         tabIndex={-1}
@@ -98,7 +84,7 @@ export function StepFooter({
       <div aria-hidden className="h-10 shrink-0 max-sm:flex-1" />
       <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-2 border-t bg-background/85 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:static sm:mx-0 sm:justify-between sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         {center ? null : back ? (
-          <Button variant="ghost" size="lg" onClick={back} className="text-muted-foreground max-sm:px-3">
+          <Button variant="ghost" size="lg" onClick={back} className="max-sm:px-3">
             <ArrowLeft />
             <span className="max-sm:sr-only">Back</span>
           </Button>
@@ -158,7 +144,6 @@ export function SourceStep({ ctx, finishing }: { ctx: SetupContext; finishing?: 
   return (
     <section className="mx-auto flex w-full flex-1 flex-col max-w-3xl">
       <StepHeader
-        eyebrow="One quick question"
         title="How did you hear about Unsora?"
         lead="It helps us know where to show up."
       />
@@ -205,7 +190,6 @@ export function ChannelsStep({ ctx }: { ctx: SetupContext }) {
   return (
     <section className="mx-auto flex w-full flex-1 flex-col max-w-4xl">
       <StepHeader
-        eyebrow="Connect channels"
         title="Where should Unsora post?"
         lead="Connect the accounts you want to publish to. It's free, and you can add more later from Accounts."
       />
@@ -242,97 +226,6 @@ export function ChannelsStep({ ctx }: { ctx: SetupContext }) {
             <ArrowRight data-icon="inline-end" />
           </Button>
         )}
-      </StepFooter>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-
-export function HowToStep({ ctx, app }: { ctx: SetupContext; app: ConnectorApp | null }) {
-  const { t, beat } = useLoopClock();
-  const points: { beat: Beat; title: string; line: string }[] = [
-    { beat: "schedule", title: "Schedule posts", line: "Ask to post a video, now or later." },
-    { beat: "clip", title: "Clip long videos", line: "Paste a link, get captioned shorts." },
-    { beat: "post", title: "Post everywhere", line: "TikTok, Instagram, YouTube and more." },
-  ];
-
-  return (
-    <section className="mx-auto flex w-full flex-1 flex-col max-w-4xl">
-      <StepHeader
-        title="How it works"
-        lead={`Schedule posts and clip videos, right in ${app ? app.name : "ChatGPT or Claude"}.`}
-      />
-
-      <div className="mt-8 grid items-center gap-5 sm:mt-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12">
-        {/* The app being connected, else ChatGPT as the example. */}
-        <HowItWorksLoop
-          appName={app?.name ?? "ChatGPT"}
-          appIcon={app?.icon ?? OpenAIIcon}
-          t={t}
-        />
-
-        {/* Phones: one live caption under the film instead of the full list. */}
-        <div className="flex items-center gap-4 lg:hidden" aria-hidden>
-          <span className="flex gap-1.5">
-            {points.map((point) => (
-              <span
-                key={point.beat}
-                className={cn(
-                  "h-1.5 rounded-full transition-all duration-300",
-                  point.beat === beat ? "w-5 bg-foreground" : "w-1.5 bg-input",
-                )}
-              />
-            ))}
-          </span>
-          {points
-            .filter((point) => point.beat === beat)
-            .map((point) => (
-              <p key={point.beat} className="animate-in duration-300 fade-in">
-                <span className="font-medium">{point.title}.</span>{" "}
-                <span className="text-muted-foreground">{point.line}</span>
-              </p>
-            ))}
-        </div>
-
-        {/* Screen readers always get the list; sighted phone users get the caption. */}
-        <ol className="sr-only space-y-2 lg:not-sr-only">
-          {points.map((point, i) => {
-            const active = point.beat === beat;
-            return (
-              <li
-                key={point.beat}
-                aria-current={active ? "step" : undefined}
-                className={cn(
-                  "flex items-center gap-4 rounded-2xl p-4 transition-colors duration-300",
-                  active ? "bg-card ring-1 ring-border" : "",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold transition-colors duration-300",
-                    active ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  {i + 1}
-                </span>
-                <div>
-                  <p className={cn("font-medium transition-colors", !active && "text-muted-foreground")}>
-                    {point.title}
-                  </p>
-                  <p className="text-sm text-muted-foreground">{point.line}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-
-      <StepFooter back={ctx.back}>
-        <Button size="lg" onClick={ctx.next}>
-          Continue
-          <ArrowRight data-icon="inline-end" />
-        </Button>
       </StepFooter>
     </section>
   );
@@ -416,14 +309,20 @@ export function TrialStep({ ctx }: { ctx: SetupContext }) {
         )}
       </div>
 
-      {hasTrial ? (
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Nothing is charged until {chargeDate}.
-        </p>
-      ) : null}
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        {hasTrial ? `Nothing is charged until ${chargeDate}. ` : null}
+        Or continue free: post to 1 account, with up to {FREE_QUEUE_LIMIT} scheduled posts at a
+        time.
+      </p>
 
-      {/* No way past this step without a plan: picking one is the only way on. */}
-      <StepFooter back={ctx.back}>{null}</StepFooter>
+      {/* The free plan: no checkout. The server holds it to one account and
+          a few queued posts (server lib/free-plan.ts). */}
+      <StepFooter back={ctx.back}>
+        <Button size="lg" variant="outline" onClick={ctx.next} disabled={pendingKey !== null}>
+          Continue free
+          <ArrowRight data-icon="inline-end" />
+        </Button>
+      </StepFooter>
     </section>
   );
 }
@@ -455,9 +354,8 @@ export function ConnectStep({
   return (
     <section className="mx-auto flex w-full flex-1 flex-col max-w-xl">
       <StepHeader
-        eyebrow="You're set up"
         title={`Now connect ${name}`}
-        lead={`Your Unsora account is ready. Connect it from ${where} to clip and post right in the chat.`}
+        lead={`Your Unsora account is ready. Connect it from ${where} to schedule and post right in the chat.`}
       />
 
       <ol className={cn(CARD, "mt-10 divide-y")}>

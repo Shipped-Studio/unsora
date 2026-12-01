@@ -304,7 +304,7 @@ export function Dots({
   count,
   index,
   className,
-  activeClassName = "bg-primary",
+  activeClassName = "bg-foreground",
   idleClassName = "bg-muted-foreground/40",
 }: {
   count: number;

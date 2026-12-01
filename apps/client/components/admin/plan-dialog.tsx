@@ -44,15 +44,16 @@ import {
 
 export const PLAN_TYPE_LABEL: Record<PlanType, string> = {
   SUBSCRIPTION: "Scheduler plan",
-  CREDIT_SUBSCRIPTION: "AI Studio plan",
+  CREDIT_SUBSCRIPTION: "Monthly credits plan (retired)",
   TOPUP: "Credit pack",
   PROMO: "Promo grant",
 };
 
-const TYPE_ITEMS = (Object.keys(PLAN_TYPE_LABEL) as PlanType[]).map((value) => ({
-  value,
-  label: PLAN_TYPE_LABEL[value],
-}));
+// Monthly credits plans are no longer sold, so new ones can't be made. Old
+// ones can still be edited while anyone is on them.
+const TYPE_ITEMS = (Object.keys(PLAN_TYPE_LABEL) as PlanType[])
+  .filter((value) => value !== "CREDIT_SUBSCRIPTION")
+  .map((value) => ({ value, label: PLAN_TYPE_LABEL[value] }));
 
 const INTERVAL_ITEMS: { value: PlanInterval; label: string }[] = [
   { value: "MONTH", label: "Monthly" },
@@ -131,7 +132,7 @@ export function PlanDialog({
 
   const isTrial = plan?.key === "trial";
   const isSub = form.type === "SUBSCRIPTION";
-  // Billed on a schedule: scheduler plans and Monthly credits plans.
+  // Billed on a schedule: scheduler plans and the retired Monthly credits plans.
   const recurring = isSub || form.type === "CREDIT_SUBSCRIPTION";
   const sellable = form.type !== "PROMO";
   const priceCents = Math.round(Number(form.price || 0) * 100);
@@ -194,7 +195,7 @@ export function PlanDialog({
               : form.type === "SUBSCRIPTION"
                 ? "A scheduler plan: posting to social accounts. Any credits it includes are granted every billing period and expire at the end of it."
                 : form.type === "CREDIT_SUBSCRIPTION"
-                  ? "An AI Studio plan, held apart from the scheduler plan. No trial. Its credits are granted on each paid invoice and expire at the end of that period."
+                  ? "A retired Monthly credits plan. No longer sold; kept for anyone still subscribed until they cancel."
                 : form.type === "TOPUP"
                   ? "A one-time credit pack subscribers can buy. Its credits never expire."
                   : "Credits granted outside checkout."}

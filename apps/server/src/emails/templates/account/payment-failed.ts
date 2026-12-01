@@ -22,7 +22,7 @@ export interface PaymentFailedInput {
 /**
  * Sent on the first failed subscription charge. Stripe keeps retrying, and
  * the subscription stays until the retries run out: a scheduler plan can't
- * post meanwhile (requirePaidPlan), and Monthly credits don't renew until an
+ * post meanwhile (requirePostingAccess), and Monthly credits don't renew until an
  * invoice is paid (credit-subscription.service).
  */
 export function paymentFailedEmail(input: PaymentFailedInput): RenderedEmail {

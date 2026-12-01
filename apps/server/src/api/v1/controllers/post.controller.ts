@@ -25,6 +25,7 @@ import {
   assertProvidersSupportType,
 } from "../../../lib/post-rules";
 import { assertPlatformRules } from "../../../lib/platform-media";
+import { assertFreePlanCanQueue } from "../../../lib/free-plan";
 
 async function verifyUserAccounts(userId: string, accountIds: string[]) {
   const uniqueIds = [...new Set(accountIds)];
@@ -90,6 +91,7 @@ export class PublicPostController {
         const status: PostStatus = payload.scheduledAt ? "SCHEDULED" : "DRAFT";
 
         if (payload.scheduledAt) {
+          await assertFreePlanCanQueue({ userId: user.id, accountIds });
           assertMediaMatchesType(payload.postType, payload.media, true);
           assertCaptionForType(payload.postType, payload.caption);
           assertProvidersSupportType(
@@ -376,6 +378,20 @@ export class PublicPostController {
         }
       }
 
+      // Scheduled after this update (newly, or still): the free plan's limits.
+      const staysScheduled =
+        scheduleResult.value instanceof Date ||
+        (scheduleResult.value === undefined && existingPost.status === "SCHEDULED");
+      if (staysScheduled) {
+        await assertFreePlanCanQueue({
+          userId: user.id,
+          postId: id,
+          accountIds: accountsResult?.ok
+            ? accountsResult.value.map((a) => a.accountId)
+            : existingPost.postAccounts.filter((pa) => !pa.published).map((pa) => pa.accountId),
+        });
+      }
+
       const updateData: {
         mainCaption?: string;
         scheduledFor?: Date | null;
@@ -435,6 +451,14 @@ export class PublicPostController {
         message: "Post updated successfully",
       });
     } catch (error) {
+      if (error instanceof PostRuleError) {
+        return res.status(error.status).json({
+          success: false,
+          error: error.message,
+          code: error.code,
+          ...(error.issues ? { issues: error.issues } : {}),
+        });
+      }
       return handlePublicError(
         res,
         error,

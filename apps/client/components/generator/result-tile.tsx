@@ -140,7 +140,7 @@ export function TileDeleteButton({
   className?: string;
 }) {
   return (
-    <Button variant="outline" size="xs" className={className} onClick={onClick}>
+    <Button variant="destructive" size="xs" className={className} onClick={onClick}>
       <Trash />
       Delete
     </Button>
