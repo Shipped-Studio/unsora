@@ -380,7 +380,7 @@ function PlanCard({ collapsed }: { collapsed: boolean }) {
       </div>
       <p className="mt-0.5 text-sm font-semibold tabular-nums">{balanceLine(usage.credits, isFree)}</p>
       {isFree ? (
-        <Button size="xs" className="mt-2.5 w-full" onClick={openPricing}>
+        <Button size="xs" variant="outline" className="mt-2.5 w-full" onClick={openPricing}>
           Upgrade
         </Button>
       ) : usage.credits <= 0 ? (
@@ -452,7 +452,7 @@ function UserMenu({ collapsed, side = "right" }: { collapsed: boolean; side?: "r
               </p>
             </div>
             {isFree ? (
-              <Button size="xs" onClick={openPricing}>
+              <Button size="xs" variant="outline" onClick={openPricing}>
                 Upgrade
               </Button>
             ) : (
