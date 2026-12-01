@@ -42,7 +42,11 @@ export function CreditBalanceCard({
               credits
             </span>
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">For clipping and AI creation.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {credits > 0
+              ? "For AI creation. Top-ups never expire."
+              : "AI tools use credits. Top up when you need them."}
+          </p>
         </div>
 
         {credits > 0 && split ? (
@@ -81,11 +85,7 @@ export function CreditBalanceCard({
             </dl>
           </div>
         ) : (
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-            {credits > 0
-              ? "Top-up credits never expire."
-              : "No credits yet. Top up when you want to use the AI tools."}
-          </p>
+          <div aria-hidden className="hidden flex-1 md:block" />
         )}
 
         <div className="flex shrink-0 gap-2">
