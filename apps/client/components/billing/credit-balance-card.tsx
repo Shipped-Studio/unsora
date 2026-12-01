@@ -89,7 +89,7 @@ export function CreditBalanceCard({
         )}
 
         <div className="flex shrink-0 gap-2">
-          <Button variant={credits > 0 ? "outline" : "default"} onClick={onTopUp}>
+          <Button variant="outline" onClick={onTopUp}>
             Top up
           </Button>
         </div>

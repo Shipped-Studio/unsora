@@ -160,7 +160,7 @@ export function BillingContent() {
         description="One subscription for the scheduler. AI tools use credits, topped up whenever you need them."
       >
         <CurrentPlanCard
-          planName={isPaid ? planName : "No plan"}
+          planName={isPaid ? planName : "Free plan"}
           plan={isPaid ? plan : null}
           state={state}
           periodEnd={periodEnd}

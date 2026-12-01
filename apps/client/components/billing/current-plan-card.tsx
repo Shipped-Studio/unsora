@@ -117,7 +117,7 @@ export function CurrentPlanCard({
 
       <CardFooter className="flex flex-wrap gap-2 border-t">
         {state === "free" ? (
-          <Button onClick={onChangePlan}>Choose a scheduler plan</Button>
+          <Button onClick={onChangePlan}>Choose a plan</Button>
         ) : null}
 
         {state === "ending" ? (
