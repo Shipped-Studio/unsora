@@ -157,7 +157,7 @@ export function BrollPicker({
               setSource(s.value);
               setResults([]);
             }}
-            className="relative shrink-0 rounded-t-md px-2.5 py-1.5 text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-selected:bg-muted aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:-bottom-px aria-selected:after:h-0.5 aria-selected:after:bg-foreground"
+            className="relative shrink-0 rounded-t-md px-2.5 py-1.5 text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-selected:bg-muted aria-selected:text-foreground aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:-bottom-px aria-selected:after:h-0.5 aria-selected:after:bg-primary"
           >
             {s.label}
           </button>
@@ -174,7 +174,7 @@ export function BrollPicker({
                   type="button"
                   aria-pressed={tier === t.value}
                   onClick={() => setTier(t.value)}
-                  className="inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2.5 text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-foreground aria-pressed:text-background"
+                  className="inline-flex h-7 items-center gap-1 rounded-md bg-muted px-2.5 text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                 >
                   {t.value === "trendy" ? <Fire weight="fill" className="size-3.5 text-warning" /> : null}
                   {t.label}

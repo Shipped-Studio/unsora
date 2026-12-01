@@ -259,7 +259,7 @@ function SkillEditor({ id, skill }: { id: string; skill: AdminSkill }) {
           >
             <AlertDialogTrigger
               render={
-                <Button variant="ghost" size="icon-sm" aria-label="Delete skill" />
+                <Button variant="destructive" size="icon-sm" aria-label="Delete skill" />
               }
             >
               <Trash />
@@ -481,10 +481,9 @@ function SkillEditor({ id, skill }: { id: string; skill: AdminSkill }) {
                           View
                         </a>
                         <Button
-                          variant="ghost"
+                          variant="destructive"
                           size="icon-xs"
                           aria-label={`Delete ${f.relativePath}`}
-                          className="text-destructive"
                           disabled={removeFile.isPending}
                           onClick={() =>
                             removeFile.mutate(f.path, {
@@ -700,10 +699,10 @@ function MediaCard({
           <img src={media.url} alt={media.label} className="size-full object-cover" />
         )}
         <Button
-          variant="secondary"
+          variant="destructive"
           size="icon-xs"
           aria-label="Remove media"
-          className="absolute top-1.5 right-1.5 text-destructive"
+          className="absolute top-1.5 right-1.5"
           disabled={removeMedia.isPending}
           onClick={() =>
             removeMedia.mutate(media.id, {

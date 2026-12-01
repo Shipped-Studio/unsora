@@ -12,7 +12,7 @@ export interface Promotion {
   durationInMonths: number | null;
   /** Plan keys the discount applies to. */
   planKeys: string[];
-  covers: { scheduler: boolean; aiStudio: boolean; packs: boolean };
+  covers: { scheduler: boolean; packs: boolean };
   expiresAt: string | null;
   remaining: number | null;
   bannerText: string | null;
@@ -64,13 +64,11 @@ export function durationLabel(promo: Promotion): string {
   return months === 1 ? "for your first month" : `for ${months} months`;
 }
 
-/** What it's for: "the scheduler", "AI Studio", "credit packs", or several. */
+/** What it's for: "the scheduler", "credit packs", or both. */
 export function coversLabel(promo: Promotion): string {
   const parts = [
     promo.covers.scheduler ? "the scheduler" : null,
-    promo.covers.aiStudio ? "AI Studio" : null,
     promo.covers.packs ? "credit packs" : null,
   ].filter((p): p is string => !!p);
-  if (parts.length === 3) return "every plan";
   return parts.join(" and ");
 }

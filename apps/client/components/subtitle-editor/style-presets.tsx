@@ -688,7 +688,7 @@ export function StylePresetsGrid({
             type="button"
             aria-pressed={label === active}
             onClick={() => setFilter(label)}
-            className="h-8 shrink-0 rounded-full px-3 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-foreground aria-pressed:text-background"
+            className="h-8 shrink-0 rounded-full px-3 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
           >
             {label}
           </button>

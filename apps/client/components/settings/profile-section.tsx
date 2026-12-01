@@ -144,7 +144,7 @@ export function ProfileSection() {
                 </Button>
                 {user.hasImage ? (
                   <Button
-                    variant="ghost"
+                    variant="destructive"
                     size="sm"
                     disabled={photoAction !== null}
                     onClick={() => void setPhoto(null)}

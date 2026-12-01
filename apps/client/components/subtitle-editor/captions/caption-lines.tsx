@@ -181,7 +181,7 @@ function SelectionBar({
       <Button variant="ghost" size="sm" onClick={() => setHidden(false)}>
         Show
       </Button>
-      <Button variant="ghost" size="sm" className="text-destructive" onClick={deleteSelected}>
+      <Button variant="destructive" size="sm" onClick={deleteSelected}>
         Delete
       </Button>
       <Button variant="ghost" size="sm" onClick={onClear}>

@@ -11,8 +11,8 @@ export function openPricingDialog() {
 /** Fired to take the user to the credit packs on the billing page. */
 export const BUY_CREDITS_EVENT = "unsora:buy-credits";
 /**
- * Asks an open Billing page to show one of its tabs (`detail`: "plans",
- * "monthly" or "credits") and scroll to it.
+ * Asks an open Billing page to show one of its tabs (`detail`: "plans" or
+ * "credits") and scroll to it.
  */
 export const BILLING_TAB_EVENT = "unsora:billing-tab";
 
@@ -57,11 +57,18 @@ export function toastError(message: string) {
  * of leaving the user at a dead end; out of credits, it offers the packs.
  */
 export function toastApiError(title: string, error: unknown) {
-  const message = error instanceof Error ? error.message : undefined;
+  let message = error instanceof Error ? error.message : undefined;
   if (message && isCreditsError(message)) return toastError(message);
   // A renewal is failing: the plan is fine, the card isn't (server
-  // require-paid-plan.ts). Billing has the Update card button.
+  // require-posting-access.ts). Billing has the Update card button.
   const paymentFailed = error instanceof ApiError && error.code === "PAYMENT_FAILED";
+  // Over the free plan's limits (server lib/free-plan.ts). The server's text
+  // ends with a link to start the trial, for ChatGPT and Claude; here the
+  // button does that.
+  const freeLimit =
+    error instanceof ApiError &&
+    (error.code === "FREE_ACCOUNT_LIMIT" || error.code === "FREE_QUEUE_LIMIT");
+  if (freeLimit && message) message = message.replace(/:\s*https?:\/\/\S+\s*$/, ".");
   const planRequired =
     !paymentFailed &&
     error instanceof ApiError &&
@@ -70,7 +77,9 @@ export function toastApiError(title: string, error: unknown) {
     description: message && message !== title ? message : undefined,
     action: paymentFailed
       ? { label: "Update card", onClick: openBilling }
-      : planRequired
+      : freeLimit
+        ? { label: "Start free trial", onClick: openPricingDialog }
+        : planRequired
         ? { label: "See plans", onClick: openPricingDialog }
         : undefined,
   });

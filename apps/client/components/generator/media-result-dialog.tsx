@@ -191,9 +191,8 @@ export function MediaResultDialog({
           <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-popover p-4 md:static">
             {canDelete && (
               <Button
-                variant="ghost"
+                variant="destructive"
                 size="sm"
-                className="text-destructive hover:text-destructive"
                 onClick={() => setConfirmDelete(true)}
               >
                 <Trash />

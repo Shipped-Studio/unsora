@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { publicApiMiddleware } from "../../../middleware/public-api";
 import { requireApiAdmin } from "../../../middleware/admin";
-import { requirePaidPlan } from "../../../middleware/require-paid-plan";
+import { requirePostingAccess } from "../../../middleware/require-posting-access";
 import { skillsController } from "../../../controllers/skills.controller";
 import { PublicImageController } from "../controllers/image.controller";
 import { PublicInfluencerStudioController } from "../controllers/influencer-studio.controller";
@@ -378,7 +378,7 @@ router.get(
   ...auth,
   connectController.getTikTokCreatorInfo,
 );
-router.post("/posts", ...auth, requirePaidPlan, postController.createPost);
+router.post("/posts", ...auth, requirePostingAccess, postController.createPost);
 router.get("/posts", ...auth, postController.listPosts);
 // Analytics — registered before "/posts/:id" so "analytics" isn't an id
 router.get(
@@ -395,14 +395,14 @@ router.get("/posts/:id", ...auth, postController.getPost);
 router.post(
   "/posts/:id/publish",
   ...auth,
-  requirePaidPlan,
+  requirePostingAccess,
   appPostController.publishPost.bind(appPostController),
 );
-router.put("/posts/:id", ...auth, requirePaidPlan, postController.updatePost);
+router.put("/posts/:id", ...auth, requirePostingAccess, postController.updatePost);
 router.post(
   "/posts/:id/retry",
   ...auth,
-  requirePaidPlan,
+  requirePostingAccess,
   appPostController.retryPost.bind(appPostController),
 );
 // Deleting is never gated, so a lapsed plan can still clear its queue.

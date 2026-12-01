@@ -477,7 +477,7 @@ export function ConnectGrid({
         <div className="mb-3 flex flex-col gap-3 rounded-xl bg-muted p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">
             {access.noScheduler
-              ? "Connecting accounts and publishing need a paid plan."
+              ? "Your plan doesn't include social accounts. Pick a plan to connect them."
               : `The free plan includes ${limit} account${limit === 1 ? "" : "s"}. Upgrade to connect more.`}
           </p>
           <Button size="sm" onClick={openPricing}>
@@ -539,8 +539,8 @@ export function ConnectGrid({
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {option.label}
               </span>
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity group-hover:opacity-90">
-                {pending ? <Spinner /> : <Plus className="size-3.5" weight="bold" />}
+              <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground transition-colors group-hover:text-foreground">
+                {pending ? <Spinner /> : <Plus className="size-4" weight="bold" />}
               </span>
             </button>
           );
@@ -585,14 +585,18 @@ export function AccountsView() {
   const limit = usage?.limits?.socialAccounts ?? 0;
   const { openPricing } = usePricing();
   // Same rule as the server at publish time: the oldest connections are
-  // covered, anything past the plan's limit doesn't get posts.
+  // covered, anything past the plan's limit doesn't get posts. On the free
+  // plan that's one account, which the server names.
+  const freePlan = usage?.freePlan ?? null;
   const notOnPlan = new Set(
-    limit > 0
-      ? [...(accounts ?? [])]
-          .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-          .slice(limit)
-          .map((a) => a.id)
-      : [],
+    freePlan
+      ? (accounts ?? []).filter((a) => !freePlan.postingAccountIds.includes(a.id)).map((a) => a.id)
+      : limit > 0
+        ? [...(accounts ?? [])]
+            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+            .slice(limit)
+            .map((a) => a.id)
+        : [],
   );
   const overBy = notOnPlan.size;
 
@@ -643,15 +647,23 @@ export function AccountsView() {
                 role="status"
                 className="flex flex-col gap-3 rounded-xl bg-warning-subtle px-4 py-3 sm:flex-row sm:items-center"
               >
-                <p className="flex-1 text-sm text-warning">
-                  <span className="font-medium">
-                    Your plan covers {limit} account{limit === 1 ? "" : "s"}.
-                  </span>{" "}
-                  Posts won&apos;t go out to {overBy === 1 ? "the account" : `the ${overBy} accounts`} marked
-                  &ldquo;Not on your plan&rdquo; until you upgrade or disconnect some.
-                </p>
+                {freePlan ? (
+                  <p className="flex-1 text-sm text-warning">
+                    <span className="font-medium">The free plan posts to your first connected account.</span>{" "}
+                    Start your free trial to post to {overBy === 1 ? "the account" : `the ${overBy} accounts`}{" "}
+                    marked &ldquo;Not on your plan&rdquo; too.
+                  </p>
+                ) : (
+                  <p className="flex-1 text-sm text-warning">
+                    <span className="font-medium">
+                      Your plan covers {limit} account{limit === 1 ? "" : "s"}.
+                    </span>{" "}
+                    Posts won&apos;t go out to {overBy === 1 ? "the account" : `the ${overBy} accounts`} marked
+                    &ldquo;Not on your plan&rdquo; until you upgrade or disconnect some.
+                  </p>
+                )}
                 <Button size="sm" variant="outline" onClick={openPricing}>
-                  See plans
+                  {freePlan ? "Start free trial" : "See plans"}
                 </Button>
               </div>
             ) : null}

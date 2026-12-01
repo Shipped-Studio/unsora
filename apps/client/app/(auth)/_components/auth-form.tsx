@@ -434,7 +434,7 @@ export function AuthForm() {
           type="button"
           variant="ghost"
           size="sm"
-          className="-ml-2.5 text-muted-foreground"
+          className="-ml-2.5"
           onClick={() => {
             setCode("");
             setFormError(null);

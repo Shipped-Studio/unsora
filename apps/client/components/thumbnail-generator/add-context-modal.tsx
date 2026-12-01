@@ -307,7 +307,7 @@ export function AddContextModal({
                     </p>
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="destructive"
                     size="xs"
                     onClick={() => setDocFile(null)}
                     disabled={docFile.uploading}
