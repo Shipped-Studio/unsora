@@ -16,7 +16,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ErrorState } from "@/components/shared/states";
-import { AgentMediaList, AgentMediaRow } from "@/components/home/agent-media-row";
 import { AccountStack } from "@/components/scheduler/account-avatar";
 import { PostSheet } from "@/components/scheduler/post-sheet";
 import { PostStatusBadge } from "@/components/scheduler/post-status-badge";
@@ -27,7 +26,6 @@ import { useApiKeys } from "@/components/api-keys/use-api-keys";
 import { useAnalyticsSummary } from "@/hooks/use-analytics";
 import { useConnectedAccounts } from "@/hooks/use-connected-accounts";
 import { usePlanAccess } from "@/hooks/use-plan-access";
-import { libraryKindLabel, useLibraryPage } from "@/hooks/use-library";
 import { usePostCounts, usePosts } from "@/hooks/use-posts";
 import { usePostingSlots, useSchedulerTimezone, type PostingSlot } from "@/hooks/use-schedule";
 import { dayKey, formatRelative, formatTime, inZone, postDate } from "@/lib/scheduler/dates";
@@ -429,7 +427,10 @@ function GetStarted() {
  * The next post with a countdown, and how busy the coming week is: one bar
  * per day, today first, so gaps stand out.
  */
-function NextUp({ onOpenPost }: { onOpenPost: (id: string) => void }) {
+/**
+ * The next 7 days: scheduled posts and open queue slots per day.
+ */
+function useWeek() {
   const timeZone = useSchedulerTimezone();
   const [now] = useState(() => new Date());
   const today = useToday(timeZone);
@@ -443,14 +444,20 @@ function NextUp({ onOpenPost }: { onOpenPost: (id: string) => void }) {
     dir: "asc",
     limit: PAGE_LIMIT,
   });
-
-  if (posts.isLoading) return <Skeleton className="h-40 w-full rounded-xl" />;
   const list = posts.data?.posts ?? [];
-  const next = list[0];
   const postsByDay = days.map((day) => list.filter((p) => dayKey(postDate(p), timeZone) === day.key));
   const perDay = postsByDay.map((dayPosts) => dayPosts.length);
   const openPerDay = days.map((day, i) => openSlots(day, postsByDay[i], slots, timeZone).length);
   const openCount = openPerDay.reduce((sum, n) => sum + n, 0);
+  return { loading: posts.isLoading, list, days, perDay, openPerDay, openCount };
+}
+
+type Week = ReturnType<typeof useWeek>;
+
+function NextUp({ week, onOpenPost }: { week: Week; onOpenPost: (id: string) => void }) {
+  if (week.loading) return <Skeleton className="h-40 w-full rounded-xl" />;
+  const { list, days, perDay, openPerDay, openCount } = week;
+  const next = list[0];
   const peak = Math.max(1, ...perDay);
 
   return (
@@ -574,37 +581,15 @@ function Overview() {
   );
 }
 
-/** Media Claude, ChatGPT or Cursor made through Unsora, ready to schedule. Hidden until there is some. */
-function FromAgents() {
-  const fromAgents = useLibraryPage({ source: "api", limit: 4 });
-  const items = fromAgents.data?.items ?? [];
-  if (!items.length) return null;
-
+/** The side column: get started, this week and the numbers. */
+function SideColumn({ onOpenPost }: { onOpenPost: (id: string) => void }) {
+  const week = useWeek();
   return (
-    <section className={SIDE}>
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Ready to schedule</h2>
-        <Link
-          href="/files?source=api"
-          className={cn(buttonVariants({ variant: "ghost", size: "xs" }), "-mr-2 text-muted-foreground")}
-        >
-          Library
-          <ArrowRight data-icon="inline-end" />
-        </Link>
-      </div>
-      <p className="mt-0.5 text-xs text-muted-foreground">Made by your AI agents</p>
-      <div className="mt-3">
-        <AgentMediaList>
-          {items.map((item) => (
-            <AgentMediaRow
-              key={item.id}
-              item={item}
-              meta={`${libraryKindLabel(item.kind)} · ${formatRelative(item.createdAt)}`}
-            />
-          ))}
-        </AgentMediaList>
-      </div>
-    </section>
+    <aside className="order-first space-y-5 lg:sticky lg:top-24 lg:order-none">
+      <GetStarted />
+      <NextUp week={week} onOpenPost={onOpenPost} />
+      <Overview />
+    </aside>
   );
 }
 
@@ -734,7 +719,7 @@ function Timeline({ onOpenPost }: { onOpenPost: (id: string) => void }) {
         </Button>
         <Link
           href="/scheduler/calendar"
-          className={buttonVariants({ variant: "ghost", size: "sm" })}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
         >
           Calendar
           <ArrowRight data-icon="inline-end" />
@@ -822,12 +807,7 @@ export function HomeView() {
       <AttentionNotice />
       <div className="grid grid-cols-1 items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <Timeline onOpenPost={setOpenPostId} />
-        <aside className="order-first space-y-5 lg:sticky lg:top-24 lg:order-none">
-          <GetStarted />
-          <NextUp onOpenPost={setOpenPostId} />
-          <Overview />
-          <FromAgents />
-        </aside>
+        <SideColumn onOpenPost={setOpenPostId} />
       </div>
       <PostSheet postId={openPostId} onOpenChange={(open) => !open && setOpenPostId(null)} />
     </div>
