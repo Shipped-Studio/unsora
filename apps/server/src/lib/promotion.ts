@@ -39,7 +39,7 @@ export interface ActivePromotion {
   /** Keys of the plans the coupon covers (from its products). */
   planKeys: string[];
   /** Which kinds of plan those are, for wording and who sees the banner. */
-  covers: { scheduler: boolean; aiStudio: boolean; packs: boolean };
+  covers: { scheduler: boolean; packs: boolean };
   expiresAt: string | null;
   /** Uses left, when the code or coupon has a cap. */
   remaining: number | null;
@@ -123,7 +123,6 @@ export async function resolvePromotionCode(code: string, bannerText: string | nu
       planKeys: plans.map((p) => p.key),
       covers: {
         scheduler: plans.some((p) => p.type === "SUBSCRIPTION"),
-        aiStudio: plans.some((p) => p.type === "CREDIT_SUBSCRIPTION"),
         packs: plans.some((p) => p.type === "TOPUP"),
       },
       expiresAt: expiry.length ? new Date(Math.min(...expiry) * 1000).toISOString() : null,

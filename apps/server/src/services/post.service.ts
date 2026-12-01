@@ -15,7 +15,7 @@ import {
 import { logger } from "../lib/logger";
 
 export const PLAN_LIMIT_PUBLISH_ERROR =
-  "Your plan doesn't cover this account anymore. Upgrade, or disconnect accounts you don't use.";
+  "Your plan doesn't cover this account. Upgrade, or disconnect accounts you don't use.";
 
 /** The accounts a post can't go to right now, and the error each leg records. */
 interface PostingBlock {
@@ -31,8 +31,8 @@ interface PostingBlock {
  * - Otherwise, accounts beyond what the plan covers, oldest connections first.
  *   Connecting already stops at the limit, so this only bites after a
  *   downgrade: queued posts still go out to the accounts the plan covers, not
- *   to every account. Without a live plan (lapsed, or free) the limit is 0, as
- *   posting needs a plan.
+  *   to every account. Without a live plan (lapsed, or free) it's the free
+ *   plan's one account (lib/free-plan.ts).
  */
 async function postingBlock(userId: string): Promise<PostingBlock> {
   const none: PostingBlock = { accounts: new Set(), reason: PLAN_LIMIT_PUBLISH_ERROR };

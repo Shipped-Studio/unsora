@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowRight, CheckCircle, FilmStrip, FrameCorners, Scissors, Tag } from "@phosphor-icons/react";
+import { CheckCircle, FilmStrip, FrameCorners, Scissors, Tag } from "@phosphor-icons/react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import type { CreditPack } from "@/hooks/use-credit-packs";
-import type { CreditPlan } from "@/hooks/use-credit-plans";
 import { discountLabel, discountedPrice, durationLabel, usePromotion } from "@/hooks/use-promotion";
 import { useCatalogQuote, type CatalogRequest } from "@/hooks/use-model-catalog";
 import type { SubscriptionPlan } from "@/hooks/use-subscription-plans";
@@ -19,7 +19,7 @@ import { planCardFeatures } from "./plan-features";
  * The plan and credit-pack cards, shared by onboarding and /billing so both
  * look the same: a panel with the name up top and the price at the bottom,
  * a full-width button under it, then the list. The highlighted card (the
- * popular one) gets a dark panel.
+ * popular one) gets a green ring and the main button.
  */
 
 /** Grid classes for a row of cards; the cards need room for their lists. */
@@ -63,69 +63,38 @@ export function CardGridSkeleton({ count = 3 }: { count?: number }) {
 }
 
 function Panel({
-  dark,
+  highlight,
   title,
   subtitle,
   badge,
   badgeTone,
   bottom,
 }: {
-  dark: boolean;
+  /** The recommended option: a green ring (DESIGN.md, Surfaces). */
+  highlight: boolean;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   badge?: string;
-  /** `dot` gets the dot (Popular); `plain` is an outlined pill (Current plan). */
+  /** `dot` is the accent badge (Popular); `plain` an outlined one (Current plan). */
   badgeTone?: "dot" | "plain";
   bottom: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-2xl p-5 sm:p-6",
-        dark ? "bg-[#0c0c0d] text-white ring-1 ring-white/10" : "bg-card ring-1 ring-border",
+        "flex flex-col rounded-xl bg-card p-5 sm:p-6",
+        highlight ? "ring-2 ring-primary" : "ring-1 ring-border",
       )}
     >
-      {dark ? (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background: "radial-gradient(110% 75% at 100% 0%, rgb(255 255 255 / 0.14), transparent 62%), radial-gradient(80% 60% at 0% 100%, rgb(255 255 255 / 0.05), transparent 70%)",
-          }}
-        />
-      ) : null}
-
-      <div className="relative flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-display text-xl font-semibold tracking-[-0.03em] tabular-nums sm:text-2xl">
-            {title}
-          </h3>
-          {subtitle ? (
-            <div className={cn("mt-1 text-sm", dark ? "text-white/70" : "text-muted-foreground")}>
-              {subtitle}
-            </div>
-          ) : null}
+          <h3 className="font-display text-xl font-semibold tabular-nums sm:text-2xl">{title}</h3>
+          {subtitle ? <div className="mt-1 text-sm text-muted-foreground">{subtitle}</div> : null}
         </div>
-        {badge ? (
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium tracking-[0.16em] uppercase",
-              badgeTone === "plain"
-                ? dark
-                  ? "text-white ring-1 ring-white/30"
-                  : "text-foreground ring-1 ring-border"
-                : "bg-white text-[#0c0c0d] ring-1 ring-black/5",
-            )}
-          >
-            {badgeTone === "plain" ? null : (
-              <span aria-hidden className="size-1.5 rounded-full bg-[#0c0c0d]" />
-            )}
-            {badge}
-          </span>
-        ) : null}
+        {badge ? <Badge variant={badgeTone === "plain" ? "outline" : "default"}>{badge}</Badge> : null}
       </div>
 
-      <div className="relative mt-auto pt-5 sm:pt-6">{bottom}</div>
+      <div className="mt-auto pt-5 sm:pt-6">{bottom}</div>
     </div>
   );
 }
@@ -138,39 +107,33 @@ function Panel({
 function Price({
   usd,
   per,
-  dark,
   planKey,
 }: {
   usd: number;
   per?: string | null;
-  dark: boolean;
   planKey: string;
 }) {
   const promo = usePromotion();
   const discounted = discountedPrice(promo, planKey, usd);
-  const muted = dark ? "text-white/60" : "text-muted-foreground";
   return (
     <div>
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         {discounted !== null ? (
-          <span className={cn("text-lg tabular-nums line-through decoration-1", muted)}>{formatUsd(usd)}</span>
+          <span className="text-lg text-muted-foreground tabular-nums line-through decoration-1">
+            {formatUsd(usd)}
+          </span>
         ) : null}
-        <span className="font-display text-4xl font-semibold tracking-[-0.045em] tabular-nums">
+        <span className="font-display text-4xl font-semibold tabular-nums">
           {formatUsd(discounted ?? usd)}
         </span>
-        {per ? <span className={cn("text-sm", muted)}>/{per}</span> : null}
+        {per ? <span className="text-sm text-muted-foreground">/{per}</span> : null}
       </p>
       {discounted !== null && promo ? (
-        <p
-          className={cn(
-            "mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-lg px-2 py-1 text-xs",
-            dark ? "bg-white/10 text-white" : "bg-foreground/[0.06] text-foreground",
-          )}
-        >
+        <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-md bg-brand-subtle px-2 py-1 text-xs text-brand-subtle-foreground">
           <Tag className="size-3.5 shrink-0" weight="fill" />
           <span>
             {discountLabel(promo)} {per ? durationLabel(promo) : ""} with{" "}
-            <span className="font-mono font-medium tracking-wider">{promo.code}</span>
+            <span className="font-mono font-medium">{promo.code}</span>
           </span>
         </p>
       ) : null}
@@ -197,32 +160,26 @@ function CardButton({
 }) {
   if (!action) {
     return (
-      <div className="mt-3 flex h-10 items-center justify-center rounded-xl text-sm text-muted-foreground ring-1 ring-border ring-dashed">
+      <div className="mt-3 flex h-9 items-center justify-center rounded-lg text-sm text-muted-foreground ring-1 ring-border ring-dashed">
         {idleLabel}
       </div>
     );
   }
   return (
     <Button
-      size="lg"
       variant={primary ? "default" : "outline"}
-      className="mt-3 h-10 w-full rounded-xl text-sm"
+      className="mt-3 w-full"
       disabled={action.disabled}
       onClick={action.onClick}
     >
       {action.pending ? <Spinner data-icon="inline-start" /> : null}
       {action.label}
-      {action.pending ? null : <ArrowRight data-icon="inline-end" weight="bold" />}
     </Button>
   );
 }
 
 function ListLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="font-mono text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-      {children}
-    </p>
-  );
+  return <p className="text-sm font-medium">{children}</p>;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -238,7 +195,7 @@ export function PlanCard({
   note,
 }: {
   plan: SubscriptionPlan;
-  /** Dark panel and the primary button. */
+  /** Green ring and the main button. */
   highlight: boolean;
   badge?: string;
   badgeTone?: "dot" | "plain";
@@ -263,7 +220,7 @@ export function PlanCard({
   return (
     <div className="contents">
       <Panel
-        dark={highlight}
+        highlight={highlight}
         title={plan.name}
         subtitle={
           allowance || plan.description ? (
@@ -278,17 +235,12 @@ export function PlanCard({
         bottom={
           <>
             {trialDays ? (
-              <span
-                className={cn(
-                  "mb-3 inline-flex rounded-full px-2.5 py-0.5 font-mono text-[10px] tracking-[0.16em] uppercase ring-1",
-                  highlight ? "text-white/80 ring-white/25" : "text-muted-foreground ring-border",
-                )}
-              >
+              <Badge variant="secondary" className="mb-3">
                 {/* Non-breaking hyphen keeps "7-day" on one line. */}
                 {trialDays}&#8209;day free trial
-              </span>
+              </Badge>
             ) : null}
-            <Price usd={plan.priceUsd} per={per} dark={highlight} planKey={plan.key} />
+            <Price usd={plan.priceUsd} per={per} planKey={plan.key} />
           </>
         }
       />
@@ -305,13 +257,7 @@ export function PlanCard({
             <ul className="mt-3 space-y-2 text-sm">
               {list.map((feature) => (
                 <li key={feature} className="flex items-start gap-3">
-                  <CheckCircle
-                    className={cn(
-                      "mt-0.5 size-4 shrink-0",
-                      highlight ? "text-foreground" : "text-muted-foreground/60",
-                    )}
-                    weight={highlight ? "fill" : "regular"}
-                  />
+                  <CheckCircle className="mt-0.5 size-4 shrink-0 text-primary" weight="fill" />
                   <span>{feature}</span>
                 </li>
               ))}
@@ -376,7 +322,7 @@ export function PackCard({
   return (
     <div className="contents">
       <Panel
-        dark={highlight}
+        highlight={highlight}
         title={`${pack.credits.toLocaleString()} credits`}
         subtitle={
           <p className="flex items-center gap-1.5">
@@ -389,9 +335,9 @@ export function PackCard({
         badge={badge}
         bottom={
           <>
-            <Price usd={pack.priceUsd} dark={highlight} planKey={pack.key} />
+            <Price usd={pack.priceUsd} planKey={pack.key} />
             {showPerCredit && perCredit ? (
-              <p className={cn("mt-1 text-xs tabular-nums", highlight ? "text-white/60" : "text-muted-foreground")}>
+              <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                 ${perCredit.toFixed(3)} per credit
               </p>
             ) : null}
@@ -404,72 +350,6 @@ export function PackCard({
       </div>
 
       <CreditUses credits={pack.credits} label="Or make up to" />
-    </div>
-  );
-}
-
-/** A Monthly credits tier: a pack's card, billed every month. */
-export function CreditPlanCard({
-  plan,
-  highlight,
-  badge,
-  badgeTone = "dot",
-  action,
-  idleLabel,
-  note,
-}: {
-  plan: CreditPlan;
-  highlight: boolean;
-  badge?: string;
-  badgeTone?: "dot" | "plain";
-  /** Null shows `idleLabel` instead (e.g. the tier you're on). */
-  action: CardAction | null;
-  idleLabel?: string;
-  note?: string | null;
-}) {
-  const per = intervalLabel(plan.interval) ?? "month";
-  const minutes = Math.floor(plan.credits / CLIPPING_CREDITS_PER_MINUTE);
-  const perCredit = plan.credits > 0 ? plan.priceUsd / plan.credits : 0;
-
-  // `contents`: see PlanCard.
-  return (
-    <div className="contents">
-      <Panel
-        dark={highlight}
-        title={plan.name}
-        subtitle={
-          <>
-            <p className="font-medium tabular-nums">
-              {plan.credits.toLocaleString()} credits every {per}
-            </p>
-            <p className="mt-1 flex items-center gap-1.5">
-              <Scissors aria-hidden className="size-4 shrink-0" weight="bold" />
-              <span>
-                Up to <span className="tabular-nums">{minutes.toLocaleString()}</span> min of clipping
-              </span>
-            </p>
-          </>
-        }
-        badge={badge}
-        badgeTone={badgeTone}
-        bottom={
-          <>
-            <Price usd={plan.priceUsd} per={per} dark={highlight} planKey={plan.key} />
-            {perCredit ? (
-              <p className={cn("mt-1 text-xs tabular-nums", highlight ? "text-white/60" : "text-muted-foreground")}>
-                ${perCredit.toFixed(3)} per credit
-              </p>
-            ) : null}
-          </>
-        }
-      />
-
-      <div>
-        <CardButton action={action} primary={highlight} idleLabel={idleLabel} />
-        {note ? <p className="mt-2 text-center text-xs text-muted-foreground">{note}</p> : null}
-      </div>
-
-      <CreditUses credits={plan.credits} label={`Each ${per}, make up to`} />
     </div>
   );
 }

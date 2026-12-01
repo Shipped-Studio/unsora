@@ -6,8 +6,7 @@ import { toast } from "sonner";
 
 /**
  * Handles the Stripe Checkout return URLs for credit top-ups
- * (`?topup=success|cancel`), plan switches (`?upgrade=success|cancel`) and
- * Monthly credits checkouts (`?creditsPlan=success|cancel`).
+ * (`?topup=success|cancel`) and plan switches (`?upgrade=success|cancel`).
  *
  * Credits are granted by the Stripe webhook, not here. This hook shows a
  * toast, refreshes billing data a few times (the webhook can land a moment
@@ -22,8 +21,7 @@ export function useTopupRedirect(refresh: () => void) {
   useEffect(() => {
     const topup = searchParams.get("topup");
     const upgrade = searchParams.get("upgrade");
-    const creditsPlan = searchParams.get("creditsPlan");
-    if (!topup && !upgrade && !creditsPlan) return;
+    if (!topup && !upgrade) return;
 
     // Handle each return once. The timers are deliberately not cleared:
     // stripping the query string re-runs this effect, and the delayed
@@ -34,12 +32,10 @@ export function useTopupRedirect(refresh: () => void) {
 
     // The redirect is a full page load, so this can run before <Toaster>
     // subscribes, and sonner drops toasts with no listener. Defer past mount.
-    if (topup === "success" || upgrade === "success" || creditsPlan === "success") {
+    if (topup === "success" || upgrade === "success") {
       const purchased = Number(searchParams.get("credits") || 0);
       const message =
-        creditsPlan === "success"
-          ? "AI Studio is on. Your credits will show in a moment."
-          : upgrade === "success"
+        upgrade === "success"
           ? "Plan updated. Your remaining credits carried over."
           : purchased > 0
             ? `${purchased.toLocaleString()} credits added`
@@ -50,7 +46,7 @@ export function useTopupRedirect(refresh: () => void) {
       setTimeout(refresh, 6000);
     } else if (topup === "cancel") {
       setTimeout(() => toast.info("Checkout cancelled"), 0);
-    } else if (upgrade === "cancel" || creditsPlan === "cancel") {
+    } else if (upgrade === "cancel") {
       setTimeout(() => toast.info("Plan change cancelled"), 0);
     }
 

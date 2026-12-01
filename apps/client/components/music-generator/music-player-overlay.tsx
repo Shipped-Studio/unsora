@@ -116,7 +116,6 @@ export function MusicPlayerOverlay() {
                   variant="ghost"
                   size="xs"
                   onClick={retryPlay}
-                  className="text-destructive hover:text-destructive"
                 >
                   <ArrowClockwise />
                   Retry

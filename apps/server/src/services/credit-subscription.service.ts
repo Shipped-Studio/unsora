@@ -13,13 +13,18 @@ import {
   rolloverSubscriptionCycle,
 } from "../lib/credits";
 import { getCreditPlanByStripePriceId, getPlanByKey, toPublicPlan } from "../lib/plans";
-import { stripeStateOf, syncPlanToStripe } from "../lib/plan-stripe";
 import { onPaymentFailed, onSubscriptionStarted } from "../emails";
 
 /**
- * The Monthly credits subscription: a second Stripe subscription a user can
- * hold next to (or instead of) their scheduler plan. The scheduler plan stays
- * on the User row; this one is the user's CREDITS `Subscription` row.
+ * The Monthly credits subscription (retired). It was a second Stripe
+ * subscription a user could hold next to their scheduler plan; it's no longer
+ * sold, since a user has only one subscription and credits come from
+ * top-ups. What's here keeps existing ones working until they're cancelled,
+ * and keeps their webhooks away from the scheduler columns. Don't remove it
+ * while anyone is still subscribed (see "Monthly credits plans (retired)" at
+ * /admin/pricing).
+ *
+ * How they behave, on the user's CREDITS `Subscription` row:
  *
  *   - No free trial. Each paid invoice grants the plan's credits, expiring at
  *     the end of that billing period (MONTHLY_CREDITS grants). Unused ones
@@ -92,7 +97,7 @@ function periodEndOf(sub: Stripe.Subscription): Date | null {
  * than `exceptId`. Read from Stripe rather than our row, which lags behind
  * the webhook. Throws when Stripe can't be reached.
  */
-export async function liveCreditSubscriptions(
+async function liveCreditSubscriptions(
   customerId: string,
   exceptId?: string,
 ): Promise<Stripe.Subscription[]> {
@@ -377,23 +382,6 @@ export async function handleCreditSubscriptionDeleted(sub: Stripe.Subscription):
     select: { clerkId: true },
   });
   if (owner) await syncClerkCreditsPlan(owner.clerkId, null);
-}
-
-/**
- * The Stripe price to sell `plan` at. Tiers seeded by migration or saved
- * without Stripe have none yet, so it's created on first checkout. Two
- * first checkouts at once can each create one; the first saved is used.
- */
-export async function ensureStripePrice(plan: Plan): Promise<string> {
-  if (plan.stripePriceId) return plan.stripePriceId;
-  const synced = await syncPlanToStripe(plan, stripeStateOf(plan), false);
-  if (!synced.stripePriceId) throw new Error(`Plan ${plan.key} can't be sold: no price`);
-  await prisma.plan.updateMany({
-    where: { id: plan.id, stripePriceId: null },
-    data: { stripePriceId: synced.stripePriceId, stripeProductId: synced.stripeProductId },
-  });
-  const saved = await prisma.plan.findUnique({ where: { id: plan.id } });
-  return saved?.stripePriceId ?? synced.stripePriceId;
 }
 
 /** The user's credit subscription as the billing UI shows it, or null. */

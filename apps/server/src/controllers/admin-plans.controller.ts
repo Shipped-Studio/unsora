@@ -264,6 +264,10 @@ export class AdminPlansController {
       if (!isPlanType(body.type)) {
         bad(`\`type\` must be one of ${PLAN_TYPES.join(", ")}`);
       }
+      // Retired: a user has one subscription (the plan); credits come from top-ups.
+      if (body.type === "CREDIT_SUBSCRIPTION") {
+        bad("Monthly credits plans are no longer sold");
+      }
 
       const credits = toInt(body.credits);
       const priceCents = toInt(body.priceCents);

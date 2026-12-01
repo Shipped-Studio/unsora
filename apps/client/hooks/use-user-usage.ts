@@ -26,13 +26,18 @@ interface UserUsage {
     stripeCurrentPeriodEnd: string | null;
   };
   credits: number;
-  /** The Monthly credits subscription, or null when the user has none. */
-  creditSubscription?: CreditSubscriptionState | null;
   /**
-   * How much of `credits` is monthly credits, and when they reset. The rest
-   * (top-ups and other grants) doesn't expire.
+   * How much of `credits` is monthly credits (from the Monthly credits
+   * subscription, no longer sold), and when they reset. The rest (top-ups
+   * and other grants) doesn't expire.
    */
   monthlyCredits?: { remaining: number; expiresAt: string | null };
+  /**
+   * Without a live plan: the free plan's limits (server lib/free-plan.ts).
+   * Posts go only to `postingAccountIds`, with up to `queueLimit` scheduled at
+   * once. Null on a plan.
+   */
+  freePlan?: { postingAccountIds: string[]; queueLimit: number; queued: number } | null;
   /** Credits that came with the scheduler plan (older plans): they end with it. */
   planCredits?: { remaining: number; expiresAt: string | null };
   preferences?: {
@@ -45,28 +50,7 @@ interface UserUsage {
   counts?: { socialAccounts: number };
 }
 
-interface CreditSubscriptionState {
-  planKey: string;
-  planName: string;
-  /** Credits the plan adds each period. */
-  credits: number;
-  priceUsd: number | null;
-  interval: "MONTH" | "YEAR";
-  /** Stripe status: active, past_due, canceled, ... */
-  status: string;
-  /** active or past_due. */
-  isActive: boolean;
-  /** Won't renew (or already ended). */
-  isCancelled: boolean;
-  currentPeriodEnd: string | null;
-}
-
-/** A live Monthly credits subscription (past due included). */
-export function hasCreditPlan(usage: Pick<UserUsage, "creditSubscription"> | null | undefined) {
-  return usage?.creditSubscription?.isActive === true;
-}
-
-export type { UserUsage, CreditSubscriptionState };
+export type { UserUsage };
 
 export const userUsageQueryKeys = {
   all: ["user-usage"] as const,

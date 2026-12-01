@@ -18,34 +18,29 @@ import {
   type StepId,
 } from "@/components/onboarding/setup";
 import { SetupFrame } from "@/components/onboarding/setup-frame";
-import {
-  ChannelsStep,
-  ConnectStep,
-  HowToStep,
-  SourceStep,
-  TrialStep,
-} from "@/components/onboarding/setup-steps";
+import { ChannelsStep, ConnectStep, SourceStep, TrialStep } from "@/components/onboarding/setup-steps";
 import { Spinner } from "@/components/ui/spinner";
 import { useConnectedAccounts } from "@/hooks/use-connected-accounts";
 import { useUpdatePreferences } from "@/hooks/use-schedule";
-import { hasCreditPlan, useUserUsage } from "@/hooks/use-user-usage";
+import { useUserUsage } from "@/hooks/use-user-usage";
 import { getBrowserTimezone } from "@/lib/timezone";
 
 /**
  * First-run setup after sign-up, as its own page:
  *
- *   account → where you heard about us → channels → how it works → free trial → credits
+ *   account → where you heard about us → channels → free trial → credits
  *
  * An account made while connecting ChatGPT or Claude (`?connect=`) gets the
  * same steps, then one asking it to connect again from that app:
  *
- *   account → where you heard about us → channels → how it works → free trial → credits → connect
+ *   account → where you heard about us → channels → free trial → credits → connect
  *
- * The free trial is left out for anyone who already has a plan; for
- * everyone else it can't be skipped, since the app needs a plan. Coming back
- * from a started trial moves on a step, to credits: the trial doesn't include
- * any, so that step offers them, and it can be skipped. Finishing goes into the app, straight to a first post for
- * anyone who can post already.
+ * The free trial is left out for anyone who already has a plan; everyone
+ * else can start it or continue on the free plan (one account, a few
+ * scheduled posts), which finishes the setup. Coming back from a started
+ * trial moves on a step, to credits: the trial doesn't include any, so that
+ * step offers them, and it can be skipped. Finishing goes into the app,
+ * straight to a first post for anyone with an account connected.
  */
 export function OnboardingFlow() {
   const searchParams = useSearchParams();
@@ -62,11 +57,6 @@ export function OnboardingFlow() {
   const fromCheckout = searchParams.get(CHECKOUT_PARAM) === "success";
   const requested = normalizeStep(searchParams.get(SETUP_PARAM));
   const paid = hasPaidPlan(usage);
-  // Stripe's return is a full page load, and moving on from it drops the
-  // param. The webhook may still be behind, so remember the plan is coming.
-  const [startedPlan] = useState(fromCheckout);
-  // An AI Studio plan (bought in the app) counts as a plan too.
-  const anyPlan = paid || startedPlan || hasCreditPlan(usage);
 
   // Decided once, so starting the trial doesn't reshuffle the steps. Back
   // from the trial's checkout the plan may show already; the trial step
@@ -78,17 +68,14 @@ export function OnboardingFlow() {
     // once a trial has started (back from its checkout, or a reload after).
     const backFromTrial = fromCheckout && requested === "plan";
     const trialStarted = paid || backFromTrial || requested === "credits";
-    // Already on AI Studio: no point asking about credits. Back from buying
-    // a pack on the credits step itself, it stays for its success screen.
-    const haveCredits = hasCreditPlan(usage) && requested !== "credits";
     const plan: StepId[] =
       paid && !backFromTrial && requested !== "credits" && requested !== "plan"
         ? []
-        : trialStarted && !haveCredits
+        : trialStarted
           ? ["plan", "credits"]
           : ["plan"];
     const source: StepId[] = user.unsafeMetadata?.heardFrom ? [] : ["source"];
-    setSteps([...source, "channels", "howto", ...plan, ...(app ? (["connect"] as const) : [])]);
+    setSteps([...source, "channels", ...plan, ...(app ? (["connect"] as const) : [])]);
   }
 
   const current = steps ? (requested && steps.includes(requested) ? requested : steps[0]) : null;
@@ -106,7 +93,8 @@ export function OnboardingFlow() {
   // As in the connector setup: instant step changes, and Back goes a step back.
   const go = (step: StepId) => window.history.pushState(null, "", hrefFor(step));
 
-  const canPost = (paid || startedPlan) && (accounts?.length ?? 0) > 0;
+  // The free plan posts too, so anyone with an account goes to a first post.
+  const canPost = (accounts?.length ?? 0) > 0;
 
   /** Into the app, keeping the browser's timezone for scheduling. */
   const enterApp = async () => {
@@ -114,9 +102,10 @@ export function OnboardingFlow() {
       await savePreferences.mutateAsync({ timezone: getBrowserTimezone() }).catch(() => {});
     }
     // The app sends new accounts back here until they're marked onboarded
-    // (mustFinishOnboarding). MarkOnboarded saves the flag in the background,
-    // so make sure it has landed before going in, or a quick click races it.
-    if (user && !user.unsafeMetadata?.onboardedAt && anyPlan) {
+    // (mustFinishOnboarding). Finishing counts, on a plan or on the free plan.
+    // MarkOnboarded saves the flag in the background, so make sure it has
+    // landed before going in, or a quick click races it.
+    if (user && !user.unsafeMetadata?.onboardedAt) {
       await user
         .update({ unsafeMetadata: { ...user.unsafeMetadata, onboardedAt: new Date().toISOString() } })
         .catch(() => {});
@@ -175,14 +164,13 @@ export function OnboardingFlow() {
       {/* Onboarding counts as done once there's a plan and the last step is
           reached, so connecting the app after it goes straight to Allow.
           Without a plan it isn't done, and the next sign-in comes back here. */}
-      {last && (hasPaidPlan(usage) || hasCreditPlan(usage)) ? <MarkOnboarded /> : null}
+      {last && hasPaidPlan(usage) ? <MarkOnboarded /> : null}
       <div
         key={screen}
         ref={headingRef}
         className="flex w-full flex-col animate-in duration-300 fade-in slide-in-from-bottom-2"
       >
         {current === "channels" ? <ChannelsStep ctx={ctx} /> : null}
-        {current === "howto" ? <HowToStep ctx={ctx} app={app} /> : null}
         {current === "plan" ? <TrialStep ctx={ctx} /> : null}
         {current === "credits" && !packsView ? <CreditsAskStep ctx={ctx} finishing={finishing} /> : null}
         {packsView ? <CreditPacksStep ctx={ctx} finishing={finishing} /> : null}

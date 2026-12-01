@@ -169,13 +169,14 @@ export function VideoEditor({
                       <Spinner className="size-3" /> Saving cover
                     </span>
                   ) : state.cover ? (
-                    <button
+                    <Button
                       type="button"
-                      className="rounded-md text-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                      variant="destructive"
+                      size="xs"
                       onClick={() => void setCover(null)}
                     >
                       Remove cover
-                    </button>
+                    </Button>
                   ) : (
                     <span className="text-xs text-muted-foreground">
                       Platforms pick a frame if you don&apos;t.
@@ -212,9 +213,8 @@ export function VideoEditor({
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="destructive"
               size="sm"
-              className="text-muted-foreground"
               onClick={() => removeMedia(video.key)}
             >
               <Trash />

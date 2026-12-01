@@ -2,17 +2,17 @@ import { Router } from "express";
 import { PostController } from "../controllers/post.controller";
 import { analyticsController } from "../controllers/analytics.controller";
 import { requireAuth } from "../middleware/auth";
-import { requirePaidPlan } from "../middleware/require-paid-plan";
+import { requirePostingAccess } from "../middleware/require-posting-access";
 
 const router = Router();
 const postController = new PostController();
 
 router.use(requireAuth);
 
-// Create post — requires an active paid plan or trial
+// Create post — free plan limits apply without a plan (lib/free-plan.ts)
 router.post(
   "/",
-  requirePaidPlan,
+  requirePostingAccess,
   postController.createPost.bind(postController),
 );
 
@@ -35,17 +35,17 @@ router.get("/counts", postController.getPostCounts.bind(postController));
 // Get single post
 router.get("/:id", postController.getPostById.bind(postController));
 
-// Copy a post into a new draft — requires an active paid plan or trial
+// Copy a post into a new draft — free plan limits apply without a plan (lib/free-plan.ts)
 router.post(
   "/:id/duplicate",
-  requirePaidPlan,
+  requirePostingAccess,
   postController.duplicatePost.bind(postController),
 );
 
-// Update post — requires an active paid plan or trial
+// Update post — free plan limits apply without a plan (lib/free-plan.ts)
 router.put(
   "/:id",
-  requirePaidPlan,
+  requirePostingAccess,
   postController.updatePost.bind(postController),
 );
 
@@ -61,31 +61,31 @@ router.delete(
   postController.deletePost.bind(postController),
 );
 
-// Publish post immediately — requires an active paid plan or trial
+// Publish post immediately — free plan limits apply without a plan (lib/free-plan.ts)
 router.post(
   "/:id/publish",
-  requirePaidPlan,
+  requirePostingAccess,
   postController.publishPost.bind(postController),
 );
 
-// Retry a failed or partially published post — requires an active paid plan or trial
+// Retry a failed or partially published post — free plan limits apply without a plan (lib/free-plan.ts)
 router.post(
   "/:id/retry",
-  requirePaidPlan,
+  requirePostingAccess,
   postController.retryPost.bind(postController),
 );
 
-// Create and publish post immediately (Post Now) — requires an active paid plan or trial
+// Create and publish post immediately (Post Now) — free plan limits apply without a plan (lib/free-plan.ts)
 router.post(
   "/publish-now",
-  requirePaidPlan,
+  requirePostingAccess,
   postController.createAndPublishPost.bind(postController),
 );
 
-// Update custom caption for specific account — requires an active paid plan or trial
+// Update custom caption for specific account — free plan limits apply without a plan (lib/free-plan.ts)
 router.put(
   "/:id/accounts/:accountId/caption",
-  requirePaidPlan,
+  requirePostingAccess,
   postController.updateAccountCaption.bind(postController),
 );
 

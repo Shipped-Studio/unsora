@@ -10,7 +10,6 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { PricingDialog, type PricingTab } from "@/components/pricing-dialog";
-import { hasCreditPlan, useUserUsage } from "@/hooks/use-user-usage";
 import {
   BILLING_TAB_EVENT,
   BUY_CREDITS_EVENT,
@@ -19,12 +18,10 @@ import {
 } from "@/lib/toast-error";
 
 interface PricingContextValue {
-  /** Opens the pricing dialog on the Subscription tab. */
+  /** Opens the pricing dialog on the Plans tab. */
   openPricing: () => void;
-  /** Opens the pricing dialog on the One-time packs tab. */
+  /** Opens the pricing dialog on the credit top-ups tab. */
   openCredits: () => void;
-  /** Opens the pricing dialog on the Monthly credits tab. */
-  openMonthlyCredits: () => void;
   closePricing: () => void;
   isOpen: boolean;
 }
@@ -36,8 +33,6 @@ export function PricingProvider({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState<PricingTab>("plans");
   const router = useRouter();
   const pathname = usePathname();
-  const { usage } = useUserUsage();
-  const subscribedToCredits = hasCreditPlan(usage);
 
   const openOn = useCallback((which: PricingTab) => {
     setTab(which);
@@ -45,7 +40,6 @@ export function PricingProvider({ children }: { children: ReactNode }) {
   }, []);
   const openPricing = useCallback(() => openOn("plans"), [openOn]);
   const openCredits = useCallback(() => openOn("credits"), [openOn]);
-  const openMonthlyCredits = useCallback(() => openOn("monthly"), [openOn]);
   const closePricing = useCallback(() => setIsOpen(false), []);
 
   useEffect(() => {
@@ -53,23 +47,19 @@ export function PricingProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(OPEN_PRICING_EVENT, openPricing);
   }, [openPricing]);
 
-  // "Buy credits" (a toast, the sidebar): Monthly credits for someone
-  // without them, a one-time pack (a top-up) for a subscriber who ran out.
-  // On Billing, where both are on the page, its tab instead of the dialog.
+  // "Buy credits" (a toast, the sidebar): the top-ups. On Billing, where
+  // they're on the page, its tab instead of the dialog.
   useEffect(() => {
     const buyCredits = () => {
       if (pathname === "/billing") {
-        const tab = subscribedToCredits ? "credits" : "monthly";
-        window.dispatchEvent(new CustomEvent(BILLING_TAB_EVENT, { detail: tab }));
-      } else if (subscribedToCredits) {
-        openCredits();
+        window.dispatchEvent(new CustomEvent(BILLING_TAB_EVENT, { detail: "credits" }));
       } else {
-        openMonthlyCredits();
+        openCredits();
       }
     };
     window.addEventListener(BUY_CREDITS_EVENT, buyCredits);
     return () => window.removeEventListener(BUY_CREDITS_EVENT, buyCredits);
-  }, [pathname, openCredits, openMonthlyCredits, subscribedToCredits]);
+  }, [pathname, openCredits]);
 
   // "Update card" in a toast: the past-due banner on Billing has the button.
   useEffect(() => {
@@ -83,7 +73,7 @@ export function PricingProvider({ children }: { children: ReactNode }) {
 
   return (
     <PricingContext.Provider
-      value={{ openPricing, openCredits, openMonthlyCredits, closePricing, isOpen }}
+      value={{ openPricing, openCredits, closePricing, isOpen }}
     >
       {children}
       <PricingDialog open={isOpen} onOpenChange={setIsOpen} tab={tab} onTabChange={setTab} />

@@ -36,7 +36,7 @@ interface CurrentPlanCardProps {
 function statusLine(state: PlanState, endsOn: string | null) {
   switch (state) {
     case "free":
-      return "You can connect accounts for free, but posting needs a scheduler plan.";
+      return "You're on the free plan: posts go to your first connected account, up to 3 scheduled at a time. A plan lifts both limits.";
     case "active":
       return endsOn ? `Renews on ${endsOn}.` : "Your subscription is active.";
     case "trialing":
@@ -68,9 +68,7 @@ export function CurrentPlanCard({
   return (
     <Card className="h-full">
       <CardHeader>
-        <p className="font-mono text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-          Scheduler
-        </p>
+        <p className="text-sm font-medium text-muted-foreground">Scheduler</p>
         <CardTitle className="flex flex-wrap items-center gap-2">
           {planName}
           {state === "active" ? (
@@ -119,7 +117,7 @@ export function CurrentPlanCard({
 
       <CardFooter className="flex flex-wrap gap-2 border-t">
         {state === "free" ? (
-          <Button onClick={onChangePlan}>Choose a scheduler plan</Button>
+          <Button onClick={onChangePlan}>Choose a plan</Button>
         ) : null}
 
         {state === "ending" ? (
@@ -153,9 +151,9 @@ export function CurrentPlanCard({
         {/* Leaving is a quiet text action, set apart from the main buttons. */}
         {state === "active" ? (
           <Button
-            variant="link"
+            variant="destructive"
             size="sm"
-            className="px-0 text-muted-foreground hover:text-foreground max-sm:basis-full max-sm:justify-start sm:ml-auto"
+            className="sm:ml-auto"
             onClick={onCancelPlan}
           >
             Cancel plan

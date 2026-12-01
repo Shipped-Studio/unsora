@@ -128,7 +128,7 @@ export function ManageVoicesButton() {
         type="button"
         variant="ghost"
         size="xs"
-        className="-mr-1.5 text-muted-foreground"
+        className="-mr-1.5"
         onClick={() => setOpen(true)}
       >
         Manage voices

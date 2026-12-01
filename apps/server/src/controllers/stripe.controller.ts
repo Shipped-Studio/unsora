@@ -16,7 +16,6 @@ import {
   getPlanByKey,
   getTopupPlan,
   hasPaidPlan,
-  listCreditSubscriptionPlans,
   listSubscriptionPlans,
   listTopupPlans,
   planFeatures,
@@ -31,11 +30,9 @@ import {
   CREDIT_SUBSCRIPTION_KIND,
   LIVE_SUBSCRIPTION_STATUSES,
   classifySubscription,
-  ensureStripePrice,
   handleCreditInvoiceFailed,
   handleCreditInvoicePaid,
   handleCreditSubscriptionDeleted,
-  liveCreditSubscriptions,
   syncCreditSubscription,
 } from "../services/credit-subscription.service";
 
@@ -736,7 +733,7 @@ export class StripeController {
 
           // Don't downgrade here. Stripe retries the charge for a while and
           // the subscription sits in past_due: the plan stays, but posting
-          // is blocked until the card is fixed (requirePaidPlan and
+          // is blocked until the card is fixed (requirePostingAccess and
           // PostService check the past_due status). If every retry fails
           // Stripe cancels it and `customer.subscription.deleted` expires the
           // plan credits and drops the user to free.
@@ -1745,139 +1742,6 @@ export class StripeController {
     } catch (error) {
       logger.error("Error buying credits:", error);
       return res.status(500).json({ success: false, error: "Failed to buy credits" });
-    }
-  }
-
-  /**
-   * Monthly credits tiers on sale. Like the scheduler plans, the Stripe
-   * price stays server-side: checkout resolves it from `key`.
-   */
-  async getCreditPlans(_req: Request, res: Response) {
-    try {
-      const plans = await listCreditSubscriptionPlans();
-      const data = plans.map((p) => {
-        const pub = toPublicPlan(p);
-        return {
-          key: pub.key,
-          name: pub.name,
-          description: pub.description ?? undefined,
-          credits: pub.credits,
-          priceUsd: pub.priceUsd,
-          interval: pub.interval ?? "MONTH",
-          isPopular: pub.isPopular,
-          sortOrder: pub.sortOrder,
-        };
-      });
-      return res.json({ success: true, data });
-    } catch (error) {
-      logger.error("Error listing credit plans:", error);
-      return res.status(500).json({ success: false, error: "Failed to load credit plans" });
-    }
-  }
-
-  /**
-   * Checkout for a Monthly credits tier, or a switch to another tier. No
-   * free trial. A switch opens a new subscription naming the old one; the
-   * webhook moves the leftover monthly credits over and cancels the old one
-   * once the new one is paid (credit-subscription.service).
-   */
-  async createCreditSubscriptionSession(req: Request, res: Response) {
-    try {
-      const clerkId = req.auth.userId;
-      const { key, returnPath } = req.body as { key?: string; returnPath?: string };
-      if (!key) return res.status(400).json({ success: false, error: "Missing plan selection" });
-
-      const plan = await getPlanByKey(key);
-      if (!plan || plan.type !== "CREDIT_SUBSCRIPTION" || !plan.isActive || plan.priceCents <= 0) {
-        return res.status(400).json({ success: false, error: "Unknown or unavailable plan" });
-      }
-
-      const user = await prisma.user.findUnique({ where: { clerkId } });
-      if (!user) return res.status(404).json({ success: false, error: "User not found" });
-
-      // The live credit subscription, read from Stripe: our row lags behind
-      // the webhook, so a checkout finished a moment ago may not show there
-      // yet. If Stripe can't be reached, stop rather than risk a second
-      // subscription billing next to the first.
-      let live: Stripe.Subscription | null = null;
-      if (user.stripeCustomerId) {
-        try {
-          [live = null] = await liveCreditSubscriptions(user.stripeCustomerId);
-        } catch (err) {
-          logger.error("Couldn't check for a live credit subscription", { userId: user.id, err });
-          return res.status(503).json({ success: false, error: "Couldn't reach billing. Try again in a moment." });
-        }
-      }
-      let switchFrom: string | null = null;
-      if (live) {
-        const route = await classifySubscription(live);
-        const liveKey = (route.kind === "credits" ? route.plan?.key : null) ?? live.metadata?.planKey;
-        if (live.status === "past_due") {
-          return res.status(400).json({
-            success: false,
-            error: "Your last AI Studio payment didn't go through. Update your card in Billing first.",
-            code: "PAYMENT_FAILED",
-          });
-        }
-        if (["active", "trialing"].includes(live.status)) {
-          if (liveKey === plan.key) {
-            return res.status(400).json({ success: false, error: "You're already on this plan" });
-          }
-          switchFrom = live.id;
-        }
-      }
-
-      const priceId = await ensureStripePrice(plan);
-      const billingBase = CLIENT_URL ? `${CLIENT_URL}/billing` : SUCCESS_URL;
-      const success = { creditsPlan: "success", plan: plan.key };
-      const cancel = { creditsPlan: "cancel" };
-
-      const sessionConfig: Stripe.Checkout.SessionCreateParams = {
-        mode: "subscription",
-        success_url:
-          appReturnUrl(returnPath, success) ??
-          (billingBase ? `${billingBase}?${new URLSearchParams(success)}` : SUCCESS_URL),
-        cancel_url:
-          appReturnUrl(returnPath, cancel) ??
-          (billingBase ? `${billingBase}?${new URLSearchParams(cancel)}` : CANCEL_URL),
-        payment_method_types: ["card"],
-        billing_address_collection: "auto",
-        ...(await checkoutDiscount(plan.key)),
-        line_items: [{ price: priceId, quantity: 1 }],
-        metadata: { userId: user.id, kind: CREDIT_SUBSCRIPTION_KIND },
-        // CRITICAL: `kind` and `planKey` route this subscription's webhooks
-        // to the credit subscription handlers, and keep its invoices out of
-        // the scheduler trial check. No trial on credits.
-        subscription_data: {
-          metadata: {
-            userId: user.id,
-            kind: CREDIT_SUBSCRIPTION_KIND,
-            planKey: plan.key,
-            ...(switchFrom ? { upgradeFromSubscriptionId: switchFrom } : {}),
-          },
-        },
-        custom_text: {
-          submit: {
-            message: switchFrom
-              ? "Your current AI Studio plan ends now. Credits you haven't used this month move to the new plan."
-              : `${plan.credits.toLocaleString()} credits are added now and every month you're subscribed. AI Studio credits don't roll over.`,
-          },
-        },
-      };
-
-      if (user.stripeCustomerId) {
-        sessionConfig.customer = user.stripeCustomerId;
-      } else {
-        sessionConfig.customer_email = user.email;
-      }
-
-      const session = await createCheckoutSession(sessionConfig);
-      return res.json({ success: true, url: session.url });
-    } catch (error) {
-      logger.error("Error creating credit subscription checkout:", error);
-      return res
-        .status(500)
-        .json({ success: false, error: "Failed to start checkout" });
     }
   }
 

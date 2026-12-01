@@ -180,7 +180,7 @@ export function EditWatermarkTab({ config, onChange }: EditWatermarkTabProps) {
                 </Button>
                 {config.imageUrl && !isUploading ? (
                   <Button
-                    variant="ghost"
+                    variant="destructive"
                     size="sm"
                     onClick={() => update("imageUrl", "")}
                   >

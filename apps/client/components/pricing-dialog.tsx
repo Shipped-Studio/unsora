@@ -8,15 +8,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CreditPacks } from "@/components/billing/credit-packs";
-import { CreditPlanGrid, useCreditPlanChoice } from "@/components/billing/credit-plan-grid";
 import { PlanGrid, usePlanChoice } from "@/components/billing/plan-grid";
 import { PlanTabs } from "@/components/billing/plan-tabs";
 import { useBuyCreditPack } from "@/components/billing/use-buy-credit-pack";
 import { useCreditPacks } from "@/hooks/use-credit-packs";
 import { cn } from "@/lib/utils";
 
-/** Scheduler plans, Monthly credits tiers, one-time packs. */
-export type PricingTab = "plans" | "monthly" | "credits";
+/** Plans (the one subscription) and one-time credit packs. */
+export type PricingTab = "plans" | "credits";
 
 interface PricingDialogProps {
   open: boolean;
@@ -26,29 +25,22 @@ interface PricingDialogProps {
 }
 
 const PACKS_DESCRIPTION =
-  "Top-ups for when you run out. They never expire, and you can buy them with or without a plan.";
+  "Credits for the AI tools. They never expire, and you can buy them with or without a plan.";
 
 /**
- * The three things on sale, the same cards as on Billing, one tab each:
- * the scheduler plan, Monthly credits (a separate subscription), and
- * one-time packs.
+ * What's on sale, the same cards as on Billing, one tab each: the plan (the
+ * only subscription) and one-time credit packs.
  */
 export function PricingDialog({ open, onOpenChange, tab, onTabChange }: PricingDialogProps) {
   const choice = usePlanChoice(open);
-  // Only once the dialog opens: it's mounted on every page.
-  const creditChoice = useCreditPlanChoice(undefined, open);
   const planCount = choice.shown?.length ?? 3;
 
   const heading = {
     plans: {
-      title: choice.isPaid ? "Change scheduler plan" : "Choose a scheduler plan",
+      title: choice.isPaid ? "Change plan" : "Choose a plan",
       description: choice.description,
     },
-    monthly: {
-      title: creditChoice.subscribed ? "Change AI Studio plan" : "AI Studio",
-      description: creditChoice.description,
-    },
-    credits: { title: "One-time packs", description: PACKS_DESCRIPTION },
+    credits: { title: "Credit top-ups", description: PACKS_DESCRIPTION },
   }[tab];
 
   return (
@@ -64,9 +56,8 @@ export function PricingDialog({ open, onOpenChange, tab, onTabChange }: PricingD
             value={tab}
             onValueChange={onTabChange}
             items={[
-              { value: "plans", label: "Scheduler" },
-              { value: "monthly", label: "AI Studio" },
-              { value: "credits", label: "One-time packs" },
+              { value: "plans", label: "Plans" },
+              { value: "credits", label: "Credit top-ups" },
             ]}
           />
           <div className="space-y-1.5">
@@ -77,7 +68,6 @@ export function PricingDialog({ open, onOpenChange, tab, onTabChange }: PricingD
 
         <div className="overflow-y-auto overscroll-contain p-6">
           {tab === "plans" ? <PlanGrid choice={choice} /> : null}
-          {tab === "monthly" ? <CreditPlanGrid choice={creditChoice} /> : null}
           {tab === "credits" ? <CreditsPanel /> : null}
         </div>
       </DialogContent>

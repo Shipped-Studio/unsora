@@ -15,9 +15,7 @@ import { CancelSubscriptionDialog } from "./cancel-subscription-dialog";
 import { CreditHistory } from "./credit-history";
 import { CreditPacks } from "./credit-packs";
 import { CurrentPlanCard, type PlanState } from "./current-plan-card";
-import { CurrentCreditsCard, creditsStateOf } from "./current-credits-card";
 import { CreditBalanceCard } from "./credit-balance-card";
-import { CreditPlanGrid, useCreditPlanChoice } from "./credit-plan-grid";
 import { PlanGrid, usePlanChoice } from "./plan-grid";
 import { PlanTabs } from "./plan-tabs";
 import { BILLING_TAB_EVENT } from "@/lib/toast-error";
@@ -51,16 +49,12 @@ export function BillingContent() {
   // Stripe is retrying a failed renewal. The plan stays, but posting is
   // paused until a payment goes through (server require-paid-plan.ts).
   const pastDue = isPaid && usage?.user.status === "past_due";
-  const creditsState = creditsStateOf(usage?.creditSubscription);
-  const creditChoice = useCreditPlanChoice();
   const packsQuery = useCreditPacks();
   const { pendingPackKey, buy: handleBuyPack } = useBuyCreditPack();
 
-  const [portalPending, setPortalPending] = useState<"manage" | "resume" | "credits" | null>(
-    null,
-  );
-  const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
-  const [cancelOpen, setCancelOpen] = useState<CancelTarget | null>(null);
+  const [portalPending, setPortalPending] = useState<"manage" | "resume" | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   const refreshBilling = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: userUsageQueryKeys.all });
@@ -114,20 +108,19 @@ export function BillingContent() {
       "Couldn't open the billing portal",
     );
 
-  const handlePortal = async (source: "manage" | "resume" | "credits") => {
+  const handlePortal = async (source: "manage" | "resume") => {
     setPortalPending(source);
     const redirecting = await openPortal();
     if (!redirecting) setPortalPending(null);
   };
 
-  // The reason isn't stored yet; cancellation finishes in the Stripe portal,
-  // which lists both subscriptions.
-  const handleCancel = async (target: CancelTarget) => {
-    setCancelling(target);
+  // The reason isn't stored yet; cancellation finishes in the Stripe portal.
+  const handleCancel = async () => {
+    setCancelling(true);
     const redirecting = await openPortal();
     if (!redirecting) {
-      setCancelling(null);
-      setCancelOpen(null);
+      setCancelling(false);
+      setCancelOpen(false);
     }
   };
 
@@ -143,9 +136,6 @@ export function BillingContent() {
     );
   }
 
-  const creditSub = usage.creditSubscription ?? null;
-  const creditsEndOn = formatLongDate(creditSub?.currentPeriodEnd);
-
   return (
     <div className="space-y-8">
       {pastDue ? (
@@ -157,50 +147,29 @@ export function BillingContent() {
           onUpdate={() => void handlePortal("manage")}
         />
       ) : null}
-      {creditsState === "past_due" ? (
-        <PastDueBanner
-          what="AI Studio"
-          effect="New AI Studio credits are added once it's paid."
-          pending={portalPending === "credits"}
-          disabled={portalPending !== null}
-          onUpdate={() => void handlePortal("credits")}
-        />
-      ) : null}
 
       <CreditBalanceCard
         credits={usage.credits}
         monthly={usage.monthlyCredits ?? null}
         planBucket={usage.planCredits ?? null}
-        subscribedToCredits={creditsState !== "none"}
         onTopUp={() => showTab("credits")}
-        onGetMonthly={() => showTab("monthly")}
       />
 
       <PageSection
-        title="Your subscriptions"
-        description="The scheduler and AI Studio are billed separately. Have either, or both."
+        title="Your plan"
+        description="One subscription for the scheduler. AI tools use credits, topped up whenever you need them."
       >
-        <div className="grid gap-4 lg:grid-cols-2">
-          <CurrentPlanCard
-            planName={isPaid ? planName : "No scheduler plan"}
-            plan={isPaid ? plan : null}
-            state={state}
-            periodEnd={periodEnd}
-            portalPending={portalPending === "manage" || portalPending === "resume" ? portalPending : null}
-            onChangePlan={() => showTab("plans")}
-            onManageBilling={() => void handlePortal("manage")}
-            onResume={() => void handlePortal("resume")}
-            onCancelPlan={() => setCancelOpen("scheduler")}
-          />
-          <CurrentCreditsCard
-            subscription={creditSub}
-            state={creditsState}
-            portalPending={portalPending === "credits"}
-            onChoosePlan={() => showTab("monthly")}
-            onManageBilling={() => void handlePortal("credits")}
-            onCancel={() => setCancelOpen("credits")}
-          />
-        </div>
+        <CurrentPlanCard
+          planName={isPaid ? planName : "Free plan"}
+          plan={isPaid ? plan : null}
+          state={state}
+          periodEnd={periodEnd}
+          portalPending={portalPending}
+          onChangePlan={() => showTab("plans")}
+          onManageBilling={() => void handlePortal("manage")}
+          onResume={() => void handlePortal("resume")}
+          onCancelPlan={() => setCancelOpen(true)}
+        />
       </PageSection>
 
       {/* Everything on sale, one tab each. "Change plan" and the other
@@ -210,23 +179,19 @@ export function BillingContent() {
           value={tab}
           onValueChange={setTab}
           items={[
-            { value: "plans", label: "Scheduler" },
-            { value: "monthly", label: "AI Studio" },
-            { value: "credits", label: "One-time packs" },
+            { value: "plans", label: "Plans" },
+            { value: "credits", label: "Credit top-ups" },
           ]}
         />
         <div className="space-y-1">
-          <h2 className="text-base font-medium">{TAB_HEADINGS[tab](choice.isPaid, creditChoice.subscribed)}</h2>
+          <h2 className="text-base font-medium">{TAB_HEADINGS[tab](choice.isPaid)}</h2>
           <p className="text-sm text-muted-foreground">
             {tab === "plans"
               ? choice.description
-              : tab === "monthly"
-                ? creditChoice.description
-                : "Top-ups for when you run out. They never expire, and are used after your AI Studio credits. Buy them with or without a plan."}
+              : "Credits for the AI tools. They never expire, and you can buy them with or without a plan."}
           </p>
         </div>
         {tab === "plans" ? <PlanGrid choice={choice} /> : null}
-        {tab === "monthly" ? <CreditPlanGrid choice={creditChoice} /> : null}
         {tab === "credits" ? (
           <CreditPacks
             packs={packsQuery.packs}
@@ -247,39 +212,27 @@ export function BillingContent() {
       </PageSection>
 
       <CancelSubscriptionDialog
-        open={cancelOpen === "scheduler"}
-        onOpenChange={(open) => setCancelOpen(open ? "scheduler" : null)}
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
         planName={planName}
         endsOn={formatLongDate(periodEnd)}
-        isCancelling={cancelling === "scheduler"}
-        onConfirm={() => void handleCancel("scheduler")}
-      />
-      <CancelSubscriptionDialog
-        open={cancelOpen === "credits"}
-        onOpenChange={(open) => setCancelOpen(open ? "credits" : null)}
-        planName={creditSub?.planName ? `AI Studio ${creditSub.planName}` : "AI Studio"}
-        endsOn={creditsEndOn}
-        isCancelling={cancelling === "credits"}
-        consequence={`Your AI Studio credits work until ${creditsEndOn ?? "the end of the billing period"}, then stop renewing. Top-ups and your scheduler plan aren't affected.`}
-        onConfirm={() => void handleCancel("credits")}
+        isCancelling={cancelling}
+        onConfirm={() => void handleCancel()}
       />
     </div>
   );
 }
 
-type CancelTarget = "scheduler" | "credits";
-
 /** The tabs, named as other pages link to them (/billing#credits). */
-type BillingTab = "plans" | "monthly" | "credits";
+type BillingTab = "plans" | "credits";
 
 function isBillingTab(value: unknown): value is BillingTab {
-  return value === "plans" || value === "monthly" || value === "credits";
+  return value === "plans" || value === "credits";
 }
 
-const TAB_HEADINGS: Record<BillingTab, (paid: boolean, subscribed: boolean) => string> = {
-  plans: (paid) => (paid ? "Change scheduler plan" : "Scheduler plans"),
-  monthly: (_paid, subscribed) => (subscribed ? "Change AI Studio plan" : "AI Studio"),
-  credits: () => "One-time packs",
+const TAB_HEADINGS: Record<BillingTab, (paid: boolean) => string> = {
+  plans: (paid) => (paid ? "Change plan" : "Plans"),
+  credits: () => "Credit top-ups",
 };
 
 function PastDueBanner({

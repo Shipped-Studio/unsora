@@ -111,7 +111,7 @@ export function PromotionForm({ data, plans }: { data: AdminPromotion; plans: Ad
         {data.setting ? (
           <Button
             size="sm"
-            variant="outline"
+            variant="destructive"
             disabled={save.isPending}
             onClick={() => submit({ code: "", enabled: false, bannerText: "" })}
           >
