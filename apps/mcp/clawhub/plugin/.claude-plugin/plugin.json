@@ -1,0 +1,21 @@
+{
+  "name": "unsora-social-scheduler",
+  "displayName": "Unsora Social Scheduler",
+  "version": "1.0.0",
+  "description": "Schedule and publish social posts, plus generate AI images, video, music and voiceovers.",
+  "author": {
+    "name": "Unsora",
+    "url": "https://tryunsora.com"
+  },
+  "homepage": "https://tryunsora.com",
+  "privacyPolicyUrl": "https://tryunsora.com/privacy",
+  "license": "LicenseRef-Proprietary",
+  "keywords": [
+    "social media",
+    "scheduler",
+    "instagram",
+    "tiktok",
+    "youtube",
+    "ai video"
+  ]
+}

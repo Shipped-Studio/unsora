@@ -1,0 +1,9 @@
+{
+  "id": "unsora-social-scheduler",
+  "categories": ["sales-marketing"],
+  "recommendedPrompts": [
+    "Schedule this video to Instagram and TikTok for Friday at 9am with this caption.",
+    "Make an image of our product and post it to LinkedIn tomorrow at noon.",
+    "How did my social posts perform over the last 30 days?"
+  ]
+}
