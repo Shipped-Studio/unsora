@@ -24,16 +24,9 @@ export function createMcpServer(resolveUnsora: UnsoraAuthResolver): McpServer {
       websiteUrl: "https://tryunsora.com",
       icons: [
         {
-          src: `${baseUrl}/assets/brand/icon-light.png`,
+          src: `${baseUrl}/assets/brand/icon-tile.png`,
           mimeType: "image/png",
-          sizes: ["524x524"],
-          theme: "light",
-        },
-        {
-          src: `${baseUrl}/assets/brand/icon-dark.png`,
-          mimeType: "image/png",
-          sizes: ["520x520"],
-          theme: "dark",
+          sizes: ["512x512"],
         },
       ],
     },

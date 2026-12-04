@@ -1,7 +1,7 @@
 {
   "name": "unsora-social-scheduler",
   "displayName": "Unsora Social Scheduler",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Schedule and publish social posts, plus generate AI images, video, music and voiceovers.",
   "author": {
     "name": "Unsora",
