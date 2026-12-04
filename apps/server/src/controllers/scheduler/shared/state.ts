@@ -14,7 +14,7 @@ import type { Request } from "express";
  * Bluesky doesn't use this: its OAuth client keeps state server-side.
  */
 
-const STATE_TTL_MS = 60 * 60 * 1000;
+export const STATE_TTL_MS = 60 * 60 * 1000;
 
 export interface ConnectState {
   userId: string;
@@ -33,7 +33,11 @@ function sign(payload: string): string {
 
 /** State for an auth URL. A shared link when the request has `?share=1`. */
 export function createConnectState(userId: string, req: Request): string {
-  const shared = req.query.share === "1" || req.query.share === "true";
+  return signConnectState(userId, req.query.share === "1" || req.query.share === "true");
+}
+
+/** State for an auth URL when the caller says whether it is a shared link (the public API). */
+export function signConnectState(userId: string, shared: boolean): string {
   const payload = Buffer.from(
     JSON.stringify({ u: userId, s: shared ? 1 : 0, e: Date.now() + STATE_TTL_MS }),
   ).toString("base64url");

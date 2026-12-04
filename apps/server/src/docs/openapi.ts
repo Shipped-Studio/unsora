@@ -4440,6 +4440,133 @@ const openApiDocument = {
         },
       },
     },
+    "/accounts/connect": {
+      post: {
+        tags: ["Scheduler"],
+        summary: "Create a link to connect a social account",
+        description:
+          "Returns a sign-in link that connects a social account to your Unsora account: the link " +
+          "the app's **Copy link** button makes. Open it yourself or send it to whoever owns the " +
+          "account; they sign in to the platform and the account appears in GET /accounts. " +
+          "The link works for one hour. A shared link (the default) needs no Unsora login and ends " +
+          "on the public /connected page; `shared: false` ends on your signed-in accounts page. " +
+          "Connecting needs a free slot on your plan, except when `reconnect_account_id` names an " +
+          "account of the same platform whose sign-in expired. Bluesky needs `handle` and its link " +
+          "is never shared.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["platform"],
+                properties: {
+                  platform: {
+                    type: "string",
+                    enum: [
+                      "youtube",
+                      "tiktok",
+                      "instagram",
+                      "instagram_facebook",
+                      "facebook",
+                      "threads",
+                      "bluesky",
+                      "pinterest",
+                      "linkedin",
+                      "x",
+                      "google_business",
+                    ],
+                    description:
+                      "Platform to connect. `instagram_facebook` connects an Instagram business " +
+                      "account through the Facebook Page it is linked to. `google` is accepted " +
+                      "for YouTube.",
+                  },
+                  shared: {
+                    type: "boolean",
+                    default: true,
+                    description:
+                      "true: anyone who opens the link can connect an account, with no Unsora " +
+                      "login. false: for you, ending on your signed-in accounts page.",
+                  },
+                  reconnect_account_id: {
+                    type: "string",
+                    description:
+                      "An account id from GET /accounts whose sign-in expired. Reconnecting the " +
+                      "same platform account refreshes it and takes no new slot.",
+                  },
+                  handle: {
+                    type: "string",
+                    description: "Bluesky only: the account's handle, e.g. alice.bsky.social.",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Connect link",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    success: { type: "boolean", example: true },
+                    data: {
+                      type: "object",
+                      properties: {
+                        platform: { type: "string", example: "instagram" },
+                        url: {
+                          type: "string",
+                          description: "The platform's sign-in page. Open it in a browser.",
+                        },
+                        shared: { type: "boolean" },
+                        expiresAt: { type: "string", format: "date-time" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Unknown platform, a Bluesky link without handle, or a reconnect id of another platform",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+          "403": {
+            description:
+              "`PLAN_REQUIRED` (no active plan), `ACCOUNT_LIMIT_REACHED` (every slot on the plan is " +
+              "used) or `PLATFORM_UNAVAILABLE` (the platform isn't live yet)",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+          "404": {
+            description: "reconnect_account_id is not one of your accounts",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+        },
+      },
+    },
     "/accounts/{accountId}/pinterest/boards": {
       get: {
         tags: ["Scheduler"],

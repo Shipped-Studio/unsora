@@ -66,8 +66,13 @@ const NAMES: Record<PlatformKey, string> = {
   google_business: "Google Business Profile",
 };
 
-function isPlatformKey(value: string): value is PlatformKey {
+export function isPlatformKey(value: string): value is PlatformKey {
   return (PLATFORM_KEYS as readonly string[]).includes(value);
+}
+
+/** The platform's name as people know it ("YouTube" for google). */
+export function platformDisplayName(platform: PlatformKey): string {
+  return NAMES[platform];
 }
 
 function envList(): PlatformKey[] | null {
