@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "websiteUrl": "https://tryunsora.com/docs",
   "repository": {
     "url": "https://github.com/Shipped-Studio/unsora",
@@ -10,10 +10,10 @@
   },
   "icons": [
     {
-      "src": "https://mcp.tryunsora.com/assets/brand/icon-light.png",
+      "src": "https://mcp.tryunsora.com/assets/brand/icon-tile.png",
       "mimeType": "image/png",
       "sizes": [
-        "524x524"
+        "512x512"
       ]
     }
   ],
