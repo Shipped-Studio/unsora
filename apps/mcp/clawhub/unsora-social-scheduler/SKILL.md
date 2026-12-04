@@ -1,7 +1,7 @@
 ---
-name: unsora
+name: unsora-social-scheduler
 description: Schedule and publish social posts to the user's connected Instagram, TikTok, YouTube, Facebook, X, LinkedIn and other accounts with Unsora, and generate the media for them (AI images, video, talking avatars, music, voiceovers, and short clips cut from long videos). Use when the user wants to plan, schedule, post or retry social content, see how a post performed, or make an image, video, clip or audio to post.
-version: 1.0.1
+version: 1.0.2
 metadata:
   openclaw:
     emoji: "📅"
