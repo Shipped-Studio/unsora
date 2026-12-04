@@ -19,7 +19,7 @@
   ],
   "name": "com.tryunsora/unsora",
   "title": "Unsora",
-  "description": "Generate AI images, video, avatars, music and voiceovers, clip videos, and schedule social posts.",
+  "description": "Schedule and publish social posts, plus generate AI images, video, music and voiceovers.",
   "remotes": [
     {
       "type": "streamable-http",
