@@ -15,6 +15,7 @@ import { PublicMusicStatusController } from "../controllers/music-status.control
 import { PublicVoiceoverController } from "../controllers/voiceover.controller";
 import { PublicVoiceoverStatusController } from "../controllers/voiceover-status.controller";
 import { AccountsController } from "../controllers/accounts.controller";
+import { ConnectLinkController } from "../controllers/connect-link.controller";
 import { PublicPostController } from "../controllers/post.controller";
 import { PublicUserController } from "../controllers/user.controller";
 import { PublicUploadController } from "../controllers/upload.controller";
@@ -46,6 +47,7 @@ const thumbnailController = new PublicThumbnailController();
 const clippingController = new PublicClippingController();
 const postController = new PublicPostController();
 const accountsController = new AccountsController();
+const connectLinkController = new ConnectLinkController();
 const userController = new PublicUserController();
 const imageStatusController = new PublicImageStatusController();
 const videoController = new PublicVideoController();
@@ -366,6 +368,8 @@ router.get("/user/subscription", ...auth, userController.getSubscription);
 
 // Social media scheduler
 router.get("/accounts", ...auth, accountsController.getAccounts);
+// A link that connects a new social account (the app's "Copy link").
+router.post("/accounts/connect", ...auth, connectLinkController.create);
 // Per-platform options for the post composer (same handlers as the app's
 // /api/connect routes; they scope the account to req.auth.userId).
 router.get(
