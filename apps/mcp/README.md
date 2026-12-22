@@ -1,5 +1,7 @@
 # Unsora MCP Server (Remote)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-shipped-studio-unsora-df7fc5ce/badge.svg)](https://www.tensorblock.co/mcp/servers/github-shipped-studio-unsora-df7fc5ce)
+
 Streamable HTTP MCP at `https://mcp.tryunsora.com/mcp` — proxies to your Unsora public API.
 
 ```text
