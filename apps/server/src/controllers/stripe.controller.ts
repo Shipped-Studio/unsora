@@ -1538,6 +1538,43 @@ export class StripeController {
     }
   }
 
+  /**
+   * What's on sale, for the landing page (unsora-landing-new:
+   * src/lib/pricing.ts). Public, so it carries only what the pricing page
+   * shows: no Stripe ids, no off-sale plans.
+   */
+  async getPublicPricing(_req: Request, res: Response) {
+    try {
+      const [plans, packs] = await Promise.all([listSubscriptionPlans(), listTopupPlans()]);
+      res.set("Cache-Control", "public, max-age=60");
+      return res.json({
+        success: true,
+        data: {
+          plans: plans.map((p) => ({
+            key: p.key,
+            name: p.name,
+            priceUsd: p.priceCents / 100,
+            interval: p.interval,
+            socialAccounts: planSocialAccounts(p),
+            features: planFeatures(p),
+            isPopular: p.isPopular,
+          })),
+          packs: packs.map((p) => ({
+            key: p.key,
+            name: p.name,
+            priceUsd: p.priceCents / 100,
+            credits: p.credits,
+          })),
+        },
+      });
+    } catch (error) {
+      logger.error("Error listing public pricing:", error);
+      return res
+        .status(500)
+        .json({ success: false, error: "Failed to load pricing" });
+    }
+  }
+
   async listCreditPacks(_req: Request, res: Response) {
     try {
       const plans = await listTopupPlans();

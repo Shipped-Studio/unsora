@@ -31,6 +31,9 @@ router.get("/promotion", async (_req, res) => {
   res.json({ success: true, data: promotion });
 });
 
+// Plans and credit packs on sale. Public, for the landing page.
+router.get("/pricing", stripeController.getPublicPricing);
+
 router.post("/cancel-trial", requireAuth, stripeController.cancelTrial);
 
 // Plan switch for users who already have a subscription: opens a Checkout
